@@ -5,7 +5,10 @@
 - discovery_universe: symbols returned by scanners / approved discovery
   tools this run. The only source of candidates.
 - tradable_universe: discoveries passing eligibility/liquidity/data-
-  quality gates uniformly (filters.py `tradable` flag).
+  quality gates uniformly (filters.py `tradable` flag). Broad: index
+  membership is NOT a gate. NIFTY 200 is an overlay attribute/metrics
+  only (filters.overlay_metrics); F&O eligibility is separate metadata,
+  gating only strategies that explicitly require it.
 - candidate_universe: ranked tradable discoveries, rank order — the only
   symbols eligible for strategy evaluation / signal generation.
 - monitoring_universe: dynamically generated from top-ranked candidates

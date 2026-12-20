@@ -10,9 +10,9 @@ Two universes, kept separate as flags on every instrument:
 - discovery universe: everything listed we know about (broad, incl. SME,
   trade-to-trade, ETFs, suspended) — for research/discovery only.
 - tradable universe: narrow, gate-filtered (equity, not SME/T2T/ETF/
-  suspended by default, minimum listing history). Eligibility here does
-  NOT change live V1 reports, which still use the NIFTY 200 overlay until
-  the user approves the universe change (audit conflict #2) after shadow mode.
+  suspended by default, minimum listing history). Broad discovery +
+  uniform gates are the live architecture (21 Dec 2026); NIFTY 200 is
+  an overlay attribute only, never a membership gate.
 
 Sources (official files only; no undocumented endpoints, no scraping):
 - NSE: https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv

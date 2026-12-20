@@ -2,8 +2,18 @@
 
 All entries: research/signals only, manual execution, no order placement.
 V1 production behaviour (scanners, ranking, risk 0.75%/max 5, 1.5R vs 2R
-gate, Sections A–H, NIFTY 200 live universe, 25-symbol intraday,
-schedules) is preserved unless an entry explicitly says otherwise.
+gate, Sections A–H, schedules) is preserved unless an entry explicitly
+says otherwise. Universe architecture corrected 21 Dec 2026 (below).
+
+## Universe-gate correction — broad discovery, NIFTY 200 overlay (21 Dec 2026)
+- `filters.py` no longer marks outside-NIFTY-200 stocks non-tradable.
+  Discovery is broad across eligible NSE/BSE equities; uniform
+  liquidity/price/history/suspension/data-quality gates apply to all.
+  NIFTY 200 = overlay attribute/metrics (`in_nifty200`,
+  `overlay_metrics`), zero ranking bonus. F&O eligibility separate
+  (`fno_required` default false). Missing/unverified/stale overlay
+  data => overlay UNAVAILABLE, membership unused (fail-safe, not
+  fail-open). Report: `docs/reports/universe-gate-correction-report.md`.
 
 ## Dynamic-universe governance — no hardcoded symbols (21 Dec 2026)
 - SUPERSEDES monitoring coverage: no permanent/favourite/pinned symbol

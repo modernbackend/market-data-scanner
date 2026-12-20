@@ -78,8 +78,8 @@ def rank(agg: pd.DataFrame, profile: dict, snapshots: dict[str, dict] | None = N
         rows.append({**r.to_dict(), **{f"score_{k}": v for k, v in comp.items()},
                      "total_score": round(score, 1), "score_coverage_pct": covered})
     out = pd.DataFrame(rows)
-    # Universe/liquidity overlay is a hard gate for the top of the list:
-    # non-tradable rows (outside NIFTY 200, illiquid, penny, thin history)
+    # Uniform eligibility gates are a hard gate for the top of the list:
+    # non-tradable rows (illiquid, penny, thin history, suspended)
     # rank below every tradable row regardless of score. They stay visible
     # with flags rather than being silently dropped.
     sort_cols = (["tradable"] if "tradable" in out else []) + \

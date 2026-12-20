@@ -7,7 +7,8 @@ import ast, pathlib, re, sys
 import pandas as pd
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 from stock_intel import aggregate as agg_mod, ranking, report as report_mod
-from stock_intel.config import ROOT, load_profile, load_scanners, scanner_index
+from stock_intel.config import ROOT, load_profile, load_scanners, scanner_index, load_universe
+from stock_intel.filters import apply_filters, overlay_metrics
 from stock_intel.monitoring import (dynamic_monitoring_universe,
                                     load_monitoring_rules, refresh_tracking)
 from stock_intel.signals import make_signal
@@ -158,6 +159,82 @@ def test_10_identical_attributes_identical_treatment():
         "tradable": [True, True]}), profile)
     scores = dict(zip(ranked["symbol"], ranked["total_score"]))
     assert scores["ALPHA"] == scores["ZZZZCO"]
+
+def _agg(rows):
+    base = {"scanner_count": 4, "category_breadth": 3,
+            "weighted_consensus": 4.0, "close": 500.0, "volume": 5_000_000}
+    return pd.DataFrame([{**base, **r} for r in rows])
+
+def _snap(symbols, **kw):
+    base = {"close": 500.0, "avg_volume_20": 2_000_000, "bars": 300}
+    return {s: {**base, **kw} for s in symbols}
+
+def test_11_outside_nifty200_qualifying_enters_candidates():
+    profile = load_profile()
+    agg = _agg([{"symbol": "OUTSIDER"}, {"symbol": "INSIDER"}])
+    out = apply_filters(agg, profile, {"INSIDER"}, _snap(["OUTSIDER", "INSIDER"]))
+    ranked = ranking.rank(out, profile)
+    assert "OUTSIDER" in candidate_symbols(ranked)
+    row = out[out["symbol"] == "OUTSIDER"].iloc[0]
+    assert row["tradable"] and row["nifty200_overlay"] == "non-member"
+
+def test_12_inside_nifty200_nonqualifying_still_rejected():
+    profile = load_profile()
+    agg = _agg([{"symbol": "INSIDER", "close": 10.0}])  # penny, member
+    out = apply_filters(agg, profile, {"INSIDER"},
+                        _snap(["INSIDER"], close=10.0, avg_volume_20=100, bars=10))
+    row = out.iloc[0]
+    assert not row["tradable"] and row["nifty200_overlay"] == "member"
+    assert "INSIDER" not in candidate_symbols(ranking.rank(out, profile))
+
+def test_13_membership_no_ranking_bonus_twin():
+    profile = load_profile()
+    agg = _agg([{"symbol": "MEMBERCO"}, {"symbol": "NONMEMCO"}])
+    out = apply_filters(agg, profile, {"MEMBERCO"},
+                        _snap(["MEMBERCO", "NONMEMCO"]))
+    ranked = ranking.rank(out, profile)
+    scores = dict(zip(ranked["symbol"], ranked["total_score"]))
+    assert scores["MEMBERCO"] == scores["NONMEMCO"]
+    assert set(candidate_symbols(ranked)) == {"MEMBERCO", "NONMEMCO"}
+
+def test_14_former_symbols_no_special_treatment():
+    profile = load_profile()
+    former = FORMER + ["BSE"]
+    agg = _agg([{"symbol": s} for s in former] + [{"symbol": "PLAINCO"}])
+    snaps = _snap(former + ["PLAINCO"])
+    with_former = apply_filters(agg, profile, set(), snaps)
+    without = apply_filters(_agg([{"symbol": "PLAINCO"}]), profile, set(), snaps)
+    # Identical data -> identical flags/tradability, former symbols included.
+    assert set(with_former["filter_flags"]) == {without.iloc[0]["filter_flags"]}
+    assert with_former["tradable"].all() == without.iloc[0]["tradable"]
+    ranked = ranking.rank(with_former, profile)
+    assert len(set(ranked["total_score"])) == 1  # no symbol preference
+    # Removing them changes nothing for the remaining identical row.
+    assert candidate_symbols(ranked) and "PLAINCO" in candidate_symbols(ranked)
+
+def test_15_overlay_metrics_and_unavailable_fail_safe():
+    profile = load_profile()
+    agg = _agg([{"symbol": "MEMBERCO"}, {"symbol": "NONMEMCO"},
+                {"symbol": "PENNYCO", "close": 5.0}])
+    snaps = _snap(["MEMBERCO", "NONMEMCO", "PENNYCO"])
+    snaps["PENNYCO"]["close"] = 5.0
+    out = apply_filters(agg, profile, {"MEMBERCO", "PENNYCO"}, snaps)
+    om = overlay_metrics(out)
+    assert om == {"overlay_status": "available", "discoveries": 3,
+                  "members": 2, "non_members": 1, "tradable_members": 1,
+                  "tradable_non_members": 1}
+    # Missing/unverified overlay: membership unknown, gates unchanged.
+    import copy, warnings
+    prof = copy.deepcopy(profile)
+    prof["filters"]["universe_file"] = "data/universe/does-not-exist.txt"
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        assert load_universe(prof) == set() and w  # warned, not silent
+    out2 = apply_filters(agg, profile, set(), snaps)
+    assert (out2["nifty200_overlay"] == "UNAVAILABLE").all()
+    assert list(out2["tradable"]) == list(out["tradable"])
+    assert overlay_metrics(out2)["overlay_status"] == "UNAVAILABLE"
+
 
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items()) if k.startswith("test_")]

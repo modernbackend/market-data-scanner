@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-20T22:28:39+00:00",
-  "commit": "fffd7c87780d2d63a21ad742726b69c7f750d18f",
+  "generated_at": "2026-12-20T22:43:47+00:00",
+  "commit": "140639ffd4b42d3bea532b50c7aba9acecd52c36",
   "reference_equity_set_size": 201,
   "scheduler_prompt_files_scanned": [
     "/home/hatch/workspace/goals/chartink-common-stock-monday-levels-recheck/crons/runonce/chartink-monday-levels-recheck__runonce@2026-12-21T09:32:00.md",
@@ -9,13 +9,13 @@
     "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/daily-pre-market-stock-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md"
   ],
   "counts_by_area_class": {
-    "historical/historical_document": 595,
+    "historical/historical_document": 615,
     "production/audit_denylist": 43,
-    "production/exchange_identifier": 88,
-    "production/index_identifier": 30,
+    "production/exchange_identifier": 92,
+    "production/index_identifier": 34,
     "scheduler/exchange_identifier": 6,
     "scheduler/index_identifier": 14,
-    "tests/audit_denylist": 5,
+    "tests/audit_denylist": 6,
     "tests/exchange_identifier": 61,
     "tests/index_identifier": 12,
     "tests/synthetic_fixture": 115
@@ -336,6 +336,22 @@
       "text": "q.add_argument(\"--exchange\", required=True, choices=[\"NSE\", \"BSE\"])"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/config.py",
+      "line": 24,
+      "token": "NIFTY",
+      "area": "production",
+      "class": "index_identifier",
+      "text": "\"\"\"Load NIFTY 200 overlay membership with governance checks."
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/config.py",
+      "line": 47,
+      "token": "NIFTY",
+      "area": "production",
+      "class": "index_identifier",
+      "text": "problem = \"NIFTY 200 overlay file missing; overlay UNAVAILABLE\""
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/eod.py",
       "line": 5,
       "token": "BSE",
@@ -425,19 +441,43 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
-      "line": 8,
+      "line": 1,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "- outside the NIFTY 200 universe file"
+      "text": "\"\"\"Uniform eligibility gates + NIFTY 200 overlay (21 Dec 2026)."
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
-      "line": 33,
+      "line": 3,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "Discovery is broad: eligible NSE/BSE equity instruments returned by"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
+      "line": 3,
+      "token": "NSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "Discovery is broad: eligible NSE/BSE equity instruments returned by"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
+      "line": 4,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "fl.append(\"outside NIFTY 200 universe\")"
+      "text": "scanners / approved sources. NIFTY 200 membership is a benchmark /"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
+      "line": 92,
+      "token": "NIFTY",
+      "area": "production",
+      "class": "index_identifier",
+      "text": "\"\"\"NIFTY 200 overlay statistics, separately available for reporting."
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/india.py",
@@ -509,7 +549,7 @@
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "NOT change live V1 reports, which still use the NIFTY 200 overlay until"
+      "text": "uniform gates are the live architecture (21 Dec 2026); NIFTY 200 is"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/instruments.py",
@@ -768,14 +808,6 @@
       "text": "downloaded from NSE/BSE or a company filing) \u2014 no scraping, no login"
     },
     {
-      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/ranking.py",
-      "line": 82,
-      "token": "NIFTY",
-      "area": "production",
-      "class": "index_identifier",
-      "text": "# non-tradable rows (outside NIFTY 200, illiquid, penny, thin history)"
-    },
-    {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
       "line": 40,
       "token": "MIDCAP",
@@ -816,6 +848,14 @@
       "text": "\"India VIX, sectors, FII/DII, breadth, GIFT NIFTY, global cues, regime call._\"))"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
+      "line": 90,
+      "token": "NIFTY",
+      "area": "production",
+      "class": "index_identifier",
+      "text": "L.append(f\"NIFTY 200 overlay (benchmark/quality attribute only, \""
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/strategies/__init__.py",
       "line": 3,
       "token": "BSE",
@@ -862,6 +902,14 @@
       "area": "production",
       "class": "exchange_identifier",
       "text": "- instrument_universe: eligible NSE/BSE instruments from the instrument"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/universes.py",
+      "line": 9,
+      "token": "NIFTY",
+      "area": "production",
+      "class": "index_identifier",
+      "text": "membership is NOT a gate. NIFTY 200 is an overlay attribute/metrics"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/intraday.yaml",
@@ -877,7 +925,7 @@
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "top_movers: 10                # gainers/losers + volume shockers, NIFTY 200 filtered"
+      "text": "top_movers: 10                # gainers/losers + volume shockers, uniform liquidity/quality gates (NIFTY 200 overlay only)"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/intraday.yaml",
@@ -906,10 +954,26 @@
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
       "line": 3,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "universe: broad eligible NSE/BSE equities (dynamic discovery); NIFTY 200 is benchmark/liquidity/quality overlay only, not a membership gate"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
+      "line": 3,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "universe: NIFTY 200"
+      "text": "universe: broad eligible NSE/BSE equities (dynamic discovery); NIFTY 200 is benchmark/liquidity/quality overlay only, not a membership gate"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
+      "line": 3,
+      "token": "NSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "universe: broad eligible NSE/BSE equities (dynamic discovery); NIFTY 200 is benchmark/liquidity/quality overlay only, not a membership gate"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
@@ -929,7 +993,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
-      "line": 34,
+      "line": 35,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -945,15 +1009,15 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/scanners.yaml",
-      "line": 222,
+      "line": 224,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
-      "text": "# All segment=cash (broad universe) unless stated; NIFTY 200 + liquidity"
+      "text": "# Uniform liquidity/quality gates in filters.py; NIFTY 200 overlay only."
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/scanners.yaml",
-      "line": 450,
+      "line": 452,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
@@ -1313,7 +1377,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 17,
+      "line": 18,
       "token": "BANKBARODA",
       "area": "tests",
       "class": "audit_denylist",
@@ -1321,7 +1385,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 17,
+      "line": 18,
       "token": "BSE",
       "area": "tests",
       "class": "audit_denylist",
@@ -1329,7 +1393,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 17,
+      "line": 18,
       "token": "GROWW",
       "area": "tests",
       "class": "audit_denylist",
@@ -1337,7 +1401,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 17,
+      "line": 18,
       "token": "KALYANKJIL",
       "area": "tests",
       "class": "audit_denylist",
@@ -1345,7 +1409,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 17,
+      "line": 18,
       "token": "MEESHO",
       "area": "tests",
       "class": "audit_denylist",
@@ -1353,7 +1417,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 18,
+      "line": 19,
       "token": "BSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1361,7 +1425,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 18,
+      "line": 19,
       "token": "NSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1369,7 +1433,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 26,
+      "line": 27,
       "token": "MIDCAP",
       "area": "tests",
       "class": "index_identifier",
@@ -1377,7 +1441,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 26,
+      "line": 27,
       "token": "NIFTY",
       "area": "tests",
       "class": "index_identifier",
@@ -1385,7 +1449,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 26,
+      "line": 27,
       "token": "VIX",
       "area": "tests",
       "class": "index_identifier",
@@ -1393,7 +1457,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 27,
+      "line": 28,
       "token": "SMALLCAP",
       "area": "tests",
       "class": "index_identifier",
@@ -1401,7 +1465,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 87,
+      "line": 88,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1409,7 +1473,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 89,
+      "line": 90,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1417,7 +1481,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 91,
+      "line": 92,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1425,7 +1489,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 94,
+      "line": 95,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1433,16 +1497,8 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 95,
+      "line": 96,
       "token": "ALPHA",
-      "area": "tests",
-      "class": "synthetic_fixture",
-      "text": "after = candidate_symbols(_ranked([\"ALPHA\", \"BETA\", \"NEWCO\"]))"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 95,
-      "token": "NEWCO",
       "area": "tests",
       "class": "synthetic_fixture",
       "text": "after = candidate_symbols(_ranked([\"ALPHA\", \"BETA\", \"NEWCO\"]))"
@@ -1453,11 +1509,19 @@
       "token": "NEWCO",
       "area": "tests",
       "class": "synthetic_fixture",
+      "text": "after = candidate_symbols(_ranked([\"ALPHA\", \"BETA\", \"NEWCO\"]))"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
+      "line": 97,
+      "token": "NEWCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
       "text": "assert \"NEWCO\" not in before and \"NEWCO\" in after"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 98,
+      "line": 99,
       "token": "NEWCO",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1465,7 +1529,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 101,
+      "line": 102,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1473,7 +1537,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 103,
+      "line": 104,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1481,7 +1545,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 112,
+      "line": 113,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1489,7 +1553,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 127,
+      "line": 128,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1497,7 +1561,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 131,
+      "line": 132,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1505,7 +1569,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 142,
+      "line": 143,
       "token": "SYNTHCO",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1513,7 +1577,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 144,
+      "line": 145,
       "token": "NSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1521,7 +1585,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 145,
+      "line": 146,
       "token": "BSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1529,7 +1593,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 146,
+      "line": 147,
       "token": "NSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1537,7 +1601,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 147,
+      "line": 148,
       "token": "BSE",
       "area": "tests",
       "class": "exchange_identifier",
@@ -1545,7 +1609,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 151,
+      "line": 152,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1553,7 +1617,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 156,
+      "line": 157,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -1561,11 +1625,19 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
-      "line": 160,
+      "line": 161,
       "token": "ALPHA",
       "area": "tests",
       "class": "synthetic_fixture",
       "text": "assert scores[\"ALPHA\"] == scores[\"ZZZZCO\"]"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
+      "line": 202,
+      "token": "BSE",
+      "area": "tests",
+      "class": "audit_denylist",
+      "text": "former = FORMER + [\"BSE\"]"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_instruments.py",
@@ -2837,11 +2909,11 @@
       "token": "NIFTY",
       "area": "tests",
       "class": "index_identifier",
-      "text": "assert \"outside NIFTY 200\" in ventive[\"filter_flags\"]"
+      "text": "assert \"outside NIFTY 200\" not in ventive[\"filter_flags\"]"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_smoke.py",
-      "line": 86,
+      "line": 87,
       "token": "DUALCO",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -2849,7 +2921,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_smoke.py",
-      "line": 93,
+      "line": 94,
       "token": "DUALCO",
       "area": "tests",
       "class": "synthetic_fixture",
@@ -3584,6 +3656,70 @@
       "text": "- **Blocked:** broker integration (deferred by user); NSE automated"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 11,
+      "token": "NIFTYBEES",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "RELIANCE/NIFTYBEES replaced everywhere in tests with synthetic"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 11,
+      "token": "RELIANCE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "RELIANCE/NIFTYBEES replaced everywhere in tests with synthetic"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 12,
+      "token": "BSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "format-valid data: DUALCO/DUALCOIND, ISIN INE000A01018, BSE code 599001;"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 12,
+      "token": "DUALCO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "format-valid data: DUALCO/DUALCOIND, ISIN INE000A01018, BSE code 599001;"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 12,
+      "token": "DUALCOIND",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "format-valid data: DUALCO/DUALCOIND, ISIN INE000A01018, BSE code 599001;"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 13,
+      "token": "SYNTHETF",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "SYNTHETF, INF999A01010. No real instrument identifier was technically"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 17,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "## Check 4 \u2014 NIFTY 200 data governance"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-final-acceptance-report.md",
+      "line": 42,
+      "token": "BSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "BSE appears only as exchange identifier; index names only as benchmarks."
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/docs/reports/dynamic-universe-governance-report.md",
       "line": 57,
       "token": "NSE",
@@ -3662,6 +3798,54 @@
       "area": "historical",
       "class": "historical_document",
       "text": "(BSE remains only as the exchange name/metadata value). AST test proves"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 75,
+      "token": "NIFTYBEES",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "Supersedes the \"RETAINED, justified\" fixture row above: RELIANCE/NIFTYBEES"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 75,
+      "token": "RELIANCE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "Supersedes the \"RETAINED, justified\" fixture row above: RELIANCE/NIFTYBEES"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 76,
+      "token": "DUALCO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "fixtures were replaced with synthetic format-valid data (DUALCO /"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 77,
+      "token": "BSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "INE000A01018 / BSE code 599001; SYNTHETF / INF999A01010). No real"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 77,
+      "token": "SYNTHETF",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "INE000A01018 / BSE code 599001; SYNTHETF / INF999A01010). No real"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/hardcoded-symbol-audit.md",
+      "line": 93,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "NIFTY 200 universe data governance: `data/universe/nifty200.txt` refreshed"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/docs/reports/phase3-historical-data-backfill.md",
@@ -5182,6 +5366,54 @@
       "area": "historical",
       "class": "historical_document",
       "text": "-- Watchlist + tracked symbols: permanent GROWW, BSE, KALYANKJIL, BANKBARODA, MEESHO plus top consensus from today's pre-market report, capped at config max_tra"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 4,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "NIFTY 200 membership, contradicting the intended broad-discovery"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 11,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "`data/universe/nifty200.txt` as `outside NIFTY 200 universe`,"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 13,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "- README/CHANGELOG preserved \"NIFTY 200 universe / live universe\"."
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 20,
+      "token": "BSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "1. Broad discovery across eligible NSE/BSE equity instruments"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 20,
+      "token": "NSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "1. Broad discovery across eligible NSE/BSE equity instruments"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/universe-gate-correction-report.md",
+      "line": 22,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "2. NIFTY 200 = benchmark/liquidity/quality **overlay only**:"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/docs/reports/watchlist-governance-rca.md",

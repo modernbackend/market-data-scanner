@@ -14,7 +14,7 @@ market_analysis:
   indices: [NIFTY_50, BANK_NIFTY, NIFTY_MIDCAP_100, NIFTY_SMALLCAP_100, INDIA_VIX]
   breadth: true                 # advance/decline, % above VWAP/EMA where data allows
   sectors: true                 # sector leaders/laggards, rotation vs previous tick/day
-  top_movers: 10                # gainers/losers + volume shockers, NIFTY 200 filtered
+  top_movers: 10                # gainers/losers + volume shockers, uniform liquidity/quality gates (NIFTY 200 overlay only)
   scanner_refresh:
     intraday_scanners_every_tick: true    # SC01/SC03-style intraday scans
     full_20_scanner_consensus: every_30_min  # heavier; configurable: every_tick | every_15_min | every_30_min | hourly

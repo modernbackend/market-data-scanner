@@ -80,8 +80,9 @@ def test_liquidity_overlay_flags():
          "close": 1500.0, "volume": 5_000_000}])
     out = apply_filters(agg, profile, {"DUALCO"})
     ventive = out[out["symbol"] == "VENTIVE"].iloc[0]
-    assert not ventive["tradable"]
-    assert "outside NIFTY 200" in ventive["filter_flags"]
+    assert not ventive["tradable"]  # illiquid gate, NOT index membership
+    assert "outside NIFTY 200" not in ventive["filter_flags"]
+    assert ventive["nifty200_overlay"] == "non-member"
     assert "illiquid" in ventive["filter_flags"]
     dualco = out[out["symbol"] == "DUALCO"].iloc[0]
     assert dualco["tradable"]

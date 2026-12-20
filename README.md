@@ -1,7 +1,7 @@
 # Indian Stock Intelligence & Signal System
 
 Data-driven stock discovery + conditional signal generation for the user:
-NSE/BSE, NIFTY 200 universe, intraday + swing, ₹1–3 lakh capital, **manual
+NSE/BSE broad eligible-equity discovery (NIFTY 200 = benchmark/liquidity/quality overlay only, not a membership gate), intraday + swing, ₹1–3 lakh capital, **manual
 execution only — this system never places orders**, moderate risk, capital
 preservation first. **No hardcoded stock symbols anywhere** in production
 logic, config, prompts or reports: candidates are discovered dynamically
@@ -24,8 +24,10 @@ RCA history: `docs/reports/watchlist-governance-rca.md`, audit:
   instrument master, by metadata attributes.
 - **Discovery universe** — symbols returned by scanners/approved
   discovery tools this run; the only source of candidates.
-- **Tradable universe** — discoveries passing eligibility/liquidity/
-  data-quality gates uniformly.
+- **Tradable universe** — discoveries passing uniform liquidity/price/
+  history/suspension/data-quality gates. NIFTY 200 membership is an
+  overlay attribute only (no gate, no ranking bonus); F&O eligibility
+  is separate.
 - **Candidate universe** — ranked tradable discoveries in rank order;
   only these are eligible for strategy evaluation/signals.
 - **Monitoring universe** — generated each run from top-ranked candidates
@@ -43,7 +45,7 @@ flowchart TD
     C[Market data<br/>broker API / NSE-BSE published / cached OHLCV] --> D[indicators.py<br/>EMA RSI MACD VWAP ATR pivots RS]
     E[Research step<br/>fundamentals + dated news, human/Muse] --> F[ranking.py<br/>consensus20 trend20 momentum15<br/>relvol15 RS10 fund10 news10]
     B --> G[aggregate.py<br/>frequency + category breadth]
-    G --> H[filters.py<br/>universe / liquidity / history]
+    G --> H[filters.py<br/>uniform eligibility gates<br/>+ NIFTY 200 overlay]
     H --> F
     D --> F
     F --> I[signals.py<br/>conditional entry/trigger/SL/T1/T2<br/>R:R gate, WAIT/AVOID allowed]
@@ -139,10 +141,12 @@ recently listed names (EMA200 thin), NSE holiday calendar must be checked each r
 - **Category breadth > raw count**: five near-identical RSI scanners
   agreeing is weaker than three independent methods agreeing. Per-scanner
   consensus `weight` is honoured too (SC20 counts 0.25, not 1).
-- **Universe/liquidity overlay is a hard gate**: almost all audited
-  scanners scan broad cash (ETFs/penny/illiquid included), so
-  `filters.py` flags outside-NIFTY-200, sub-₹50, sub-100k-volume and
-  thin-history names, and ranking places every tradable row above every
+- **Uniform eligibility gates are hard gates; NIFTY 200 is overlay
+  only**: almost all audited scanners scan broad cash (ETFs/penny/
+  illiquid included), so `filters.py` flags sub-₹50, sub-100k-volume,
+  thin-history and suspended names identically for every symbol
+  (index membership never gates or boosts), and ranking places every
+  tradable row above every
   non-tradable row (flagged rows stay visible, never silently dropped).
   Missing verification data is a printed warning, not a silent pass.
 - **Coverage is printed**: missing components score neutral 50 and the row
@@ -241,9 +245,14 @@ tradable universe** (configurable gates; defaults exclude SME, T2T
 (BE/BZ, BSE T/XT/Z), ETFs, suspended, and <252 calendar days since
 listing). SQLite effective-date history (`instrument_listings`
 valid_from/valid_to) detects symbol changes and delistings without
-deleting rows. **Live reports still use the NIFTY 200 overlay** — the
-master changes nothing in ranking, risk gates, report sections or
-schedules until shadow-mode validation and approval (audit conflict #2).
+deleting rows. **Universe gate corrected 21 Dec 2026:** discovery is broad across
+eligible NSE/BSE equities; NIFTY 200 membership is an overlay
+attribute/metrics only — never a tradability gate or ranking bonus.
+Uniform liquidity/price/history/suspension/data-quality gates apply to
+every symbol; F&O eligibility is separate metadata. Missing/unverified/
+stale overlay data degrades the overlay to UNAVAILABLE (membership
+unused), never fail-open. See
+`docs/reports/universe-gate-correction-report.md`.
 
 ```bash
 PYTHONPATH=src python3 -m stock_intel.cli instruments \

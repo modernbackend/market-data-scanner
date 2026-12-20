@@ -219,8 +219,10 @@ scanners:
     backtest_evidence: "Swing 2023-2026 +24.0%; negative 2025-26. Matched 0 stocks Fri 18 Dec 2026."
 
   # ---- Audited additions, 20 Dec 2026 (snapshot: Fri 18 Dec 2026 session) ----
-  # All segment=cash (broad universe) unless stated; NIFTY 200 + liquidity
-  # overlay is mandatory. loves = popularity only, never performance.
+  # All segment=cash (broad universe) unless stated; segment labels are
+  # scanner definitions (discovery sources), not eligibility gates.
+  # Uniform liquidity/quality gates in filters.py; NIFTY 200 overlay only.
+  # loves = popularity only, never performance.
   # No page showed profitability backtest stats (pass-count history only).
   - id: SC11
     name: "9 EMA crossover 21 EMA"

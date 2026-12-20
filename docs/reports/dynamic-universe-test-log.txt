@@ -97,3 +97,36 @@ PASS test_reserve_and_low_weight_aggregation
 PASS test_sample_pipeline
 PASS test_signal_rr_gate
 exit:0
+Universe-gate correction test run 2026-12-20T22:43:41Z
+== tests/test_dynamic_universe_governance.py
+PASS test_15_overlay_metrics_and_unavailable_fail_safe
+15/15 PASS
+exit:0
+== tests/test_instruments.py
+PASS test_sqlite_effective_date_history
+PASS test_symbol_collision_same_symbol_diff_isin
+exit:0
+== tests/test_phase2_data.py
+PASS test_udiff_bse_parse_quarantine_missing_isin
+11/11 PASS
+exit:0
+== tests/test_phase31_ca_discontinuities.py
+PASS test_suspension_gap_not_suspect
+5/5 PASS
+exit:0
+== tests/test_phase31_modules.py
+PASS test_security_no_order_or_credential_fields
+15/15 PASS
+exit:0
+== tests/test_phase31_rs.py
+PASS test_winsorisation_quantile_and_fixed_cap
+9/9 PASS
+exit:0
+== tests/test_phase3_analytics.py
+PASS test_snapshot_persistence_and_report
+8/8 PASS
+exit:0
+== tests/test_smoke.py
+PASS test_sample_pipeline
+PASS test_signal_rr_gate
+exit:0

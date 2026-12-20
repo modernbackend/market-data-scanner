@@ -84,6 +84,14 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
         excluded = ranked[~ranked["tradable"].astype(bool)] if "tradable" in ranked else ranked.iloc[0:0]
         L.append(f"Discoveries: {len(ranked)}; tradable candidates: {len(tradable)}; "
                  f"excluded by gates: {len(excluded)}.")
+        if "nifty200_overlay" in ranked:
+            from .filters import overlay_metrics
+            om = overlay_metrics(ranked)
+            L.append(f"NIFTY 200 overlay (benchmark/quality attribute only, "
+                     f"not a gate or ranking bonus): {om['overlay_status']}; "
+                     f"members {om['members']} (tradable {om['tradable_members']}), "
+                     f"non-members {om['non_members']} "
+                     f"(tradable {om['tradable_non_members']}).")
         L.append("| Stock | Status | Reason | Source |")
         L.append("|---|---|---|---|")
         for _, r in tradable.head(20).iterrows():
