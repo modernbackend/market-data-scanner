@@ -1,0 +1,15 @@
+# Dynamic monitoring rules — limits and rules ONLY, never symbols.
+# Governance (21 Dec 2026): no permanent/favourite/pinned symbol list
+# exists anywhere in production config. The monitoring universe is
+# generated each run from top-ranked eligible candidates + open paper
+# positions + explicitly authorised operational events. Candidates are
+# discovered dynamically (scanner consensus, instrument master, approved
+# providers); removing a symbol from source results removes it from
+# monitoring unless a position/event independently requires it.
+monitoring:
+  selection: rank_order            # transparent, documented ranking rule
+  max_tracked_candidate_symbols: 25
+  max_position_symbols: 25         # open paper positions, separate limit
+  max_event_symbols: 25            # authorised operational events
+  remove_on_eligibility_failure: true
+  add_new_scanner_entrants: true

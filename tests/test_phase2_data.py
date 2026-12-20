@@ -22,21 +22,21 @@ NOW = dt.datetime(2026, 12, 21, 0, 30, tzinfo=dt.timezone.utc)
 D = dt.date(2026, 12, 18)  # Friday
 
 UDIFF_BSE = """TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,TtlTradgVol,TtlTrfVal
-2026-12-18,2026-12-18,CM,BSE,STK,500325,INE002A01018,RELIANCE,A,Reliance,1400,1420,1390,1410,100000,141000000
+2026-12-18,2026-12-18,CM,BSE,STK,599001,INE000A01018,DUALCO,A,Dualco,1400,1420,1390,1410,100000,141000000
 2026-12-18,2026-12-18,CM,BSE,STK,999999,,NOISIN,B,No Isin Co,10,11,9,10.5,1000,10500
 2026-12-18,2026-12-18,CM,BSE,STK,500001,INE001A01036,BADOHLC,A,Bad,100,90,95,98,1000,98000
-2026-12-18,2026-12-18,CM,BSE,STK,500325,INE002A01018,RELIANCE,A,Reliance dup,1400,1420,1390,1410,100000,141000000
+2026-12-18,2026-12-18,CM,BSE,STK,599001,INE000A01018,DUALCO,A,Dualco dup,1400,1420,1390,1410,100000,141000000
 2026-12-18,2026-12-18,CM,BSE,STK,500002,INE117A01022,ZERO,A,Zero,0,10,0,5,100,500
 """
 UDIFF_NSE = """TradDt,ISIN,TckrSymb,SctySrs,OpnPric,HghPric,LwPric,ClsPric,TtlTradgVol,TtlTrfVal
-2026-12-18,INE002A01018,RELIANCE,EQ,1401,1435,1391,1430,200000,286000000
-2026-12-18,INE028A01039,BANKBARODA,EQ,300,305,298,303.3,500000,151650000
+2026-12-18,INE000A01018,DUALCO,EQ,1401,1435,1391,1430,200000,286000000
+2026-12-18,INE000A01001,SYNTHBANK,EQ,300,305,298,303.3,500000,151650000
 """
 LEGACY_NSE = """SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,ISIN,DELIV_QTY,DELIV_PER
-RELIANCE,EQ,1400,1420,1390,1410,100000,141000000,18-Dec-2026,INE002A01018,60000,60.0
+DUALCO,EQ,1400,1420,1390,1410,100000,141000000,18-Dec-2026,INE000A01018,60000,60.0
 """
 LEGACY_BSE = """SC_CODE,SC_NAME,SC_GROUP,OPEN,HIGH,LOW,CLOSE,NO_OF_SHRS,NET_TURNOV,ISIN_CODE
-500325,RELIANCE,A,1400,1420,1390,1410,100000,141000000,INE002A01018
+599001,DUALCO,A,1400,1420,1390,1410,100000,141000000,INE000A01018
 """
 
 
@@ -54,8 +54,8 @@ def test_udiff_bse_parse_quarantine_missing_isin():
     reasons = sorted(x for _, rs in r.quarantined for x in rs)
     assert "duplicate_bar" in reasons and "invalid_high" in reasons
     assert any(x.startswith("nonpositive") for x in reasons)
-    rel = [b for b in r.bars if b.symbol == "RELIANCE"][0]
-    assert rel.isin == "INE002A01018" and rel.security_code == "500325"
+    rel = [b for b in r.bars if b.symbol == "DUALCO"][0]
+    assert rel.isin == "INE000A01018" and rel.security_code == "599001"
     assert rel.status == DataStatus.VERIFIED and rel.tradable_identity
     noisin = [b for b in r.bars if b.symbol == "NOISIN"][0]
     assert not noisin.isin and "missing_isin" in noisin.flags
@@ -72,7 +72,7 @@ def test_legacy_formats_and_delivery():
                             source_name="fixture", retrieved_at=NOW,
                             default_date=D)
     assert rb.format_detected == "legacy_bse" and len(rb.bars) == 1
-    assert rb.bars[0].security_code == "500325" and rb.bars[0].trading_date == D
+    assert rb.bars[0].security_code == "599001" and rb.bars[0].trading_date == D
 
 
 def test_ingest_idempotent_raw_retained_failed_logged():
@@ -123,14 +123,14 @@ def test_dual_listing_reconciliation_discrepancy():
                             source_name="fixture", retrieved_at=NOW)
     rb = eod.parse_bhavcopy(UDIFF_BSE, exchange="BSE",
                             source_name="fixture", retrieved_at=NOW)
-    # RELIANCE same ISIN both exchanges: 1430 vs 1410 = 1.42% > 1% tol
+    # DUALCO same ISIN both exchanges: 1430 vs 1410 = 1.42% > 1% tol
     events = eod.reconcile_cross_exchange(rn.bars + rb.bars)
     assert len(events) == 1 and events[0]["material"] is True
-    assert events[0]["isin"] == "INE002A01018"
+    assert events[0]["isin"] == "INE000A01018"
     assert eod.reconcile_cross_exchange(rn.bars + rb.bars,
                                         tolerance_pct=2.0) == []
     # symbol-only never merges: same symbol, different ISIN = 2 identities
-    m = eod.match_to_master(rn.bars, {"INE002A01018"})
+    m = eod.match_to_master(rn.bars, {"INE000A01018"})
     assert m["matched_instruments"] == 1 and m["unmatched_instruments"] == 1
 
 
@@ -141,7 +141,7 @@ def test_missing_bars_calendar_and_staleness():
                                end=dt.date(2026, 12, 21),
                                holidays={dt.date(2026, 12, 17)})
     # trading days 16,18,21 (17 holiday, 19-20 weekend); bars only on 18
-    assert missing["ISIN:INE002A01018"] == ["2026-12-16", "2026-12-21"]
+    assert missing["ISIN:INE000A01018"] == ["2026-12-16", "2026-12-21"]
     old = NOW - dt.timedelta(days=3)
     assert freshness_status(old, NOW, dt.timedelta(days=1)) == DataStatus.STALE
     assert freshness_status(old, NOW, dt.timedelta(days=1),
@@ -154,7 +154,7 @@ def test_corporate_actions_no_silent_adjustment():
     with tempfile.TemporaryDirectory() as tmp:
         con = store.connect_market(pathlib.Path(tmp) / "m.db")
         text = ("SYMBOL,ISIN,ACTION_TYPE,EX_DATE,RECORD_DATE,RATIO,"
-                "DESCRIPTION\nRELIANCE,INE002A01018,SPLIT,2026-12-22,"
+                "DESCRIPTION\nDUALCO,INE000A01018,SPLIT,2026-12-22,"
                 "2026-12-23,2,fixture split 1:2\n")
         actions = eod.parse_corporate_actions(
             text, exchange="NSE", source_name="fixture", retrieved_at=NOW)
@@ -182,15 +182,15 @@ def test_provider_interfaces_csv_without_broker():
     with tempfile.TemporaryDirectory() as tmp:
         f = _write(tmp, "generic.csv",
                    "date,symbol,isin,open,high,low,close,volume\n"
-                   "2026-12-18,RELIANCE,INE002A01018,1400,1420,1390,1410,"
+                   "2026-12-18,DUALCO,INE000A01018,1400,1420,1390,1410,"
                    "100000\n")
         csv_prov = eod.CsvMarketDataProvider(f, exchange="NSE")
         bars = csv_prov.fetch_ohlcv(exchange="NSE", start=D, end=D)
         assert len(bars) == 1 and bars[0].status == DataStatus.SECONDARY
         assert csv_prov.fetch_instruments(exchange="NSE")[0]["isin"] == \
-            "INE002A01018"
+            "INE000A01018"
         try:
-            csv_prov.fetch_quotes(exchange="NSE", symbols=["RELIANCE"])
+            csv_prov.fetch_quotes(exchange="NSE", symbols=["DUALCO"])
             raise AssertionError("csv quotes must be unavailable")
         except ProviderUnavailable:
             pass
@@ -213,18 +213,18 @@ def test_broker_disconnected_and_mock_contract():
     assert broker.capabilities()[0].supported is False
     bar = OHLCVBar(exchange="NSE", trading_date=D, open=1, high=2, low=1,
                    close=2, volume=10, source="mock-synthetic",
-                   retrieved_at=NOW, isin="INE002A01018", symbol="RELIANCE",
+                   retrieved_at=NOW, isin="INE000A01018", symbol="DUALCO",
                    interval="5m")
-    quote = Quote(exchange="NSE", symbol="RELIANCE", last_price=2,
+    quote = Quote(exchange="NSE", symbol="DUALCO", last_price=2,
                   observed_at=NOW, source="mock-synthetic",
-                  retrieved_at=NOW, isin="INE002A01018")
+                  retrieved_at=NOW, isin="INE000A01018")
     mock = MockBrokerProvider(bars=[bar], quotes=[quote])
     mock.authenticate("vault-ref-label-only")
     assert mock.connected is False  # a mock is not a connection
-    assert mock.fetch_intraday(exchange="NSE", symbol="RELIANCE",
+    assert mock.fetch_intraday(exchange="NSE", symbol="DUALCO",
                                day=D)[0].source == "mock-synthetic"
     assert list(mock.stream_quotes(exchange="NSE",
-                                   symbols=["RELIANCE"])) == [quote]
+                                   symbols=["DUALCO"])) == [quote]
     mock.disconnect()
     assert mock.authenticated_ref is None
 

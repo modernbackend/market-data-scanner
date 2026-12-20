@@ -8,7 +8,16 @@ risk_preference: moderate
 objective: capital preservation and consistent returns
 timezone: Asia/Kolkata
 report_time_ist: "08:30"   # weekday pre-market; cron scheduled separately
-permanent_watchlist: [GROWW, BSE, KALYANKJIL, BANKBARODA, MEESHO]
+# NO hardcoded stock symbols anywhere in production config (21 Dec 2026).
+# Candidates are discovered dynamically: scanner consensus, instrument
+# master, approved providers. Monitoring is generated from candidates +
+# open paper positions + authorised events (config/monitoring.yaml).
+universes:
+  instrument_universe: "eligible NSE/BSE instruments from instrument master metadata"
+  discovery_universe: "symbols returned by scanners/approved discovery tools this run"
+  tradable_universe: "discoveries passing eligibility/liquidity/data-quality gates uniformly"
+  candidate_universe: "ranked tradable discoveries, rank order; only these are signal-eligible"
+  monitoring_universe: "dynamic: top candidates + open paper positions + authorised events; no fixed list"
 risk:
   risk_per_trade_pct: 0.75        # allowed range 0.5–1.0
   max_single_position_pct: 25     # of capital, hard cap
@@ -21,6 +30,11 @@ filters:
   min_avg_daily_volume: 100000
   min_history_bars: 60
   universe_file: data/universe/nifty200.txt
+  # Universe data governance: refreshed only by scripts/refresh_nifty200.py
+  # from the approved NSE Indices source; metadata sidecar
+  # data/universe/nifty200.meta.json. No manual ticker additions.
+  universe_max_age_days: 45
+  universe_stale_policy: warn   # warn | fail; never silently substitute
 ranking_weights:                  # must sum to 100
   consensus: 20
   trend: 20

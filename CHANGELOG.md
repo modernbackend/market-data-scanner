@@ -3,8 +3,37 @@
 All entries: research/signals only, manual execution, no order placement.
 V1 production behaviour (scanners, ranking, risk 0.75%/max 5, 1.5R vs 2R
 gate, Sections A–H, NIFTY 200 live universe, 25-symbol intraday,
-schedules) is preserved unless an entry explicitly says otherwise —
-none does yet.
+schedules) is preserved unless an entry explicitly says otherwise.
+
+## Dynamic-universe governance — no hardcoded symbols (21 Dec 2026)
+- SUPERSEDES monitoring coverage: no permanent/favourite/pinned symbol
+  list anywhere in production logic/config/prompts/reports.
+  `config/monitoring_coverage.yaml` deleted; `config/monitoring.yaml`
+  holds dynamic monitoring limits/rules only. Candidates only from
+  dynamic sources (scanner consensus, instrument master, approved
+  providers); monitoring generated from candidates + open paper
+  positions + authorised events. Report Section E is now candidate
+  universe/exclusions/data quality; NO QUALIFYING SETUP when none.
+  Sample pipeline derives symbols/verdict from sample data at runtime.
+  Audit: `docs/reports/hardcoded-symbol-audit.md`; tests
+  `tests/test_dynamic_universe_governance.py` 10/10. V1 risk/2R gate/
+  scanners/schedules preserved; Phase 3.1 remains shadow-only.
+
+## Watchlist governance fix (superseded, historical) — monitoring vs discovery separation (21 Dec 2026)
+- Monitoring coverage moved to `config/monitoring_coverage.yaml`
+  (reporting/monitoring only, no preference); legacy
+  `permanent_watchlist` / intraday `watchlist.permanent` keys deprecated
+  but still read as fallback. Discovery/ranking/consensus/signals/sizing/
+  backtests never read the monitoring list (regression-tested).
+- Signal generation from a levels file now covers the candidate universe
+  (ranked tradable discoveries, rank order) instead of only the monitored
+  symbols; extended-move flag is data-driven, not a hardcoded symbol.
+- Report Section E renamed Monitoring Coverage, separate from
+  discoveries/opportunities; absent monitored symbols show
+  NO SETUP / DATA UNAVAILABLE. Intraday tracking caps separated
+  (25 candidates + monitored in addition) so monitored symbols cannot
+  displace consensus names. Schedules, risk and universe unchanged.
+  RCA: `docs/reports/watchlist-governance-rca.md`.
 
 ## Phase 3 — analytics engines, shadow mode (21 Dec 2026)
 - BSE EOD historical backfill via official UDiFF bhavcopy files
@@ -38,3 +67,10 @@ none does yet.
 ## Phase 0 — baselines (20 Dec 2026, `6319e43`, starter `ecffbc1`)
 - Git baselines, snapshot + hashes, implementation-status register.
 - V1 smoke 8/8, starter 7/7 recorded.
+
+## Phase 3.1 — 21 Dec 2026
+Data reconciliation, corporate-action/benchmark/sector validation, RS
+calibration + leader validation (v2.0 candidates, defaults unchanged),
+India-native Day Trader concept modules (scanner/entry/exit/Time
+Machine/risk/sizer/news/alerts/fundamentals), validation report.
+Watchlist governance fix in separate commit 3ff0516.

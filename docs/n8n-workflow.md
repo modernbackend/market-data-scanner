@@ -20,7 +20,9 @@ If the user later wants n8n (or any scheduler), the workflow is:
    Sheets/PostgreSQL if configured with the user's own credentials).
 7. **Notify** — Telegram/email/chat delivery of the report.
 8. **09:32 recheck branch** — second schedule: gap/trigger/VWAP validation
-   for watchlist + top setups; update, never rewrite history.
+   for top candidate setups; monitoring is dynamic (candidates + open paper positions + authorised events), no fixed symbol list.
+   (reporting only, separate cap — never displacing candidates);
+   update, never rewrite history.
 9. **Error branch** — any node failure sends a plain-language alert naming
    the failed source; partial report still delivered with gaps stated.
 
