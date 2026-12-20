@@ -81,11 +81,11 @@ SHADOW_ONLY header): regime SIDEWAYS (0.728), sector UNAVAILABLE, RS top-30 tabl
 - Sector membership/indices absent; sector output UNAVAILABLE.
 
 ## 12. GitHub branch and PR
-**Prepared, pending parent push — not pushed by this agent, no PR
-URL invented.** Staging tree: `github-staging/market-data-scanner/`
-See MANIFEST.md in the staging tree for file list, exclusions and raw-file provenance hashes. Intended destination
-https://github.com/modernbackend/market-data-scanner, branch
-`feature/meta-muse-v2-phase3`, PR to `main`, no direct main changes,
+**Delivered 21 Dec 2026.** Branch `feature/meta-muse-v2-phase3`
+from `main` (`ee116b7`), snapshot commit `1bb369418f86133520bf76c2311dbea7540fa8a5`
+(52 files), pull request https://github.com/modernbackend/market-data-scanner/pull/1
+(open, not merged, no direct main changes). See MANIFEST.md for file
+list, exclusions and raw-file provenance hashes.
 existing repo LICENSE preserved (not overwritten). Excluded: secrets
 (none exist), runtime DBs, raw exchange files (provenance hashes in
 `MANIFEST.md`), private reports, large datasets. Personal name
