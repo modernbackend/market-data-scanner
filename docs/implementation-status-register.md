@@ -59,3 +59,19 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
   snapshot), BSE history backfill, BSE listings merged into master.
   Sector real output UNAVAILABLE (no index history); benchmark is a
   labelled BSE equal-weight proxy. Live behaviour/schedules unchanged.
+
+## Phase 3.1 additions (21 Dec 2026)
+| Component | Status | Evidence |
+|---|---|---|
+| Data reconciliation | TESTED | phase3.1-data-reconciliation.md, SQL reproduced |
+| Corporate-action framework + discontinuity detector | TESTED | test_phase31_modules, test_phase31_ca_discontinuities 5/5; CA data UNAVAILABLE |
+| Benchmark validation | TESTED (proxy) / BLOCKED (official) | phase3.1-benchmark-validation.md |
+| RS calibration v2.0-candidate | TESTED, shadow-parallel; v1.0 default | test_phase31_rs 9/9 |
+| Leader classification v2.0-candidate | TESTED, candidate only | phase3.1-leader-validation.md |
+| Sector rotation real output | UNAVAILABLE | phase3.1-sector-readiness.md |
+| Scanner/entry/exit/Time Machine/risk/sizer | IMPLEMENTED+TESTED, SHADOW | test_phase31_modules 15/15 |
+| News/alerts/fundamentals | IMPLEMENTED+TESTED (thin, filings-first) | test_phase31_modules |
+| Day Trader broker/Pelosi | EXCLUDED/DEFERRED | assessment doc |
+| Broker integration | BLOCKED/DEFERRED | ADR |
+| Watchlist governance fix | TESTED, commit 3ff0516 | test_watchlist_governance 10/10 |
+| Dynamic-universe governance (no hardcoded symbols) | TESTED, local commit pending push approval | test_dynamic_universe_governance 10/10; supersedes monitoring coverage |

@@ -42,7 +42,7 @@ Fundamentals/news (research step, sourced) ────────────�
 ## Quick start
 
 ```bash
-cd stock-intelligence
+cd ~/workspace/stock-intelligence
 python3 -m pip install -r requirements.txt   # pandas, numpy, PyYAML
 export PYTHONPATH=src
 
@@ -93,8 +93,8 @@ results), SC22's "RS Rating" is weighted momentum excluding large caps.
 "Loves" counts in config are popularity only, never performance evidence;
 no scanner page showed profitability backtest statistics (pass-count
 history only). Seed-10 exact conditions:
-`chartink-scanners/scanner-conditions.md`; seed-10 backtests:
-`docs/reports/chartink-scanners-analysis.md`.
+`~/workspace/chartink-scanners/scanner-conditions.md`; seed-10 backtests:
+`~/workspace/your_files/chartink-scanners-analysis.md`.
 
 ## Data sources — honest reality
 
@@ -152,7 +152,7 @@ validates gap/triggers after the open (VWAP/opening-range do not exist
 pre-market and are never fabricated).
 
 Alternatives:
-- **Local cron/systemd**: `30 8 * * 1-5 cd stock-intelligence && PYTHONPATH=src python3 -m stock_intel.cli report --date $(date +\%F) --results data/results-$(date +\%F).csv` — still needs exports + research inputs prepared.
+- **Local cron/systemd**: `30 8 * * 1-5 cd ~/workspace/stock-intelligence && PYTHONPATH=src python3 -m stock_intel.cli report --date $(date +\%F) --results data/results-$(date +\%F).csv` — still needs exports + research inputs prepared.
 - **n8n-equivalent**: see `docs/n8n-workflow.md` for the node-by-node
   workflow (schedule → fetch/export reminder → aggregate → indicators →
   AI research → report → notify). Any scheduler works; the Python package
@@ -297,3 +297,16 @@ PYTHONPATH=src python3 tests/test_phase3_analytics.py   # 8 tests, no pytest
 
 Complete project report: `docs/reports/META-MUSE-V2-COMPLETE-PROJECT-REPORT.md`;
 Phase 3 delivery: `docs/reports/META-MUSE-PHASE3-DELIVERY-REPORT.md`.
+
+
+## V2 Phase 3.1 — validation & calibration (21 Dec 2026, shadow/research)
+Data reconciliation, corporate-action/benchmark/sector validation,
+RS calibration and leader validation (v2.0 candidates shadow-parallel,
+v1.0 defaults preserved), and India-native modules adapted from
+Day Trader skill concepts (MIT upstream, independently implemented;
+broker/Pelosi excluded): `strategies/scanner`, `strategies/entry`,
+`risk_v2/`, `backtesting_v2/scenario_simulator`, `news/`, `alerts/`,
+`fundamentals/`, `corporate_actions.py`. Monitoring coverage is
+separate from discovery/candidate universes (see
+`docs/reports/watchlist-governance-rca.md`). Report:
+`docs/reports/phase3.1-validation-report.md`.

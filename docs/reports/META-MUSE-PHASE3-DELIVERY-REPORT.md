@@ -42,7 +42,7 @@ price ≥ ₹20), STRONG/EMERGING/CONFIRMED LEADER/NEUTRAL/WEAK,
 top-30/emerging-10/confirmed-10/weakening/sector leaders with
 evidence + coverage. Benchmark: explicitly labelled BSE A/B-group
 equal-weight proxy (unadjusted, winsorised ±20%) — never called
-NIFTY. No BUY from RS alone. Shadow headline: 2,454 evaluated, 830 liquidity-eligible; top confirmed leaders RATNAVEER/SETL/ARIS/SYNCOMF/AEROPLANE; emerging incl. WELCORP/APARINDS/NETWEB; weakening incl. SAMBHV/WELSPUNLIV/THELEELA. Proxy 12m +2.85%, 3m −2.66%.
+NIFTY. No BUY from RS alone. Shadow headline: 2,454 evaluated, 830 liquidity-eligible; top confirmed leaders RATNAVEER/SETL/ARIS/SYNCOMF/AEROPLANE; emerging incl. WELCORP/APARINDS/NETWEB; weakening incl. SAMBHV/WELSPUNLIV/THELEELA. Proxy 12m +4.02%, 3m −2.74% (corrected Phase 3.1; originally quoted +2.85%/−2.66%).
 
 ## 7. Database changes
 Analytics tables added to the market SQLite DB: `regime_snapshots`,

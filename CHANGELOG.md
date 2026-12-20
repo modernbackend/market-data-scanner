@@ -38,3 +38,11 @@ none does yet.
 ## Phase 0 — baselines (20 Dec 2026, `6319e43`, starter `ecffbc1`)
 - Git baselines, snapshot + hashes, implementation-status register.
 - V1 smoke 8/8, starter 7/7 recorded.
+
+
+## Phase 3.1 — 21 Dec 2026
+Data reconciliation, corporate-action/benchmark/sector validation, RS
+calibration + leader validation (v2.0 candidates, defaults unchanged),
+India-native Day Trader concept modules (scanner/entry/exit/Time
+Machine/risk/sizer/news/alerts/fundamentals), validation report.
+Watchlist governance fix in separate commit 3ff0516.

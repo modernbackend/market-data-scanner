@@ -139,12 +139,26 @@ Shadow result at 18 Dec 2026: regime **SIDEWAYS**, confidence 0.728,
 composite 46.84 (trend 42.94, breadth 36.84, momentum 40.42,
 volatility-calm ~73; India VIX missing, coverage otherwise full).
 Breadth weak: 32.6% above 50 EMA, adv/dec 0.82, new highs 85 vs
-lows 150 (258-session window). Proxy returns: 1m −1.00%, 3m −2.66%,
-12m +2.85%. RS universe 2,454 evaluated, 830 liquidity-eligible;
+lows 150 (258-session window). Proxy returns (corrected Phase 3.1): 3m −2.74%, 12m +4.02%
+(Phase 3 docs originally quoted −2.66%/+2.85% — stale, see reconciliation). RS universe 2,454 evaluated, 830 liquidity-eligible;
 top confirmed leaders RATNAVEER, SETL, ARIS, SYNCOMF, AEROPLANE
 (scores ~97.5–97.9 — score saturation at the top is a known
 calibration limitation). These are research labels on unadjusted
 BSE-only data, not trade signals.
+
+
+## G2. Phase 3.1 — validation, calibration, skill adaptation (SHADOW_ONLY)
+Data counts reconciled (four different universes, no missing data);
+corporate actions UNADJUSTED with 41 strong suspect events flagged;
+official benchmarks/sector data UNAVAILABLE, proxy validated as
+breadth-like gauge only; RS robust-MAD v2.0-candidate shadow-parallel
+(v1.0 default preserved); leader v2.0-candidate, WEAK most reliable
+label; Day Trader skill (MIT verified) concepts independently
+implemented India-native (scanner/entry/exit/Time Machine/risk/sizer/
+news/alerts/fundamentals), broker+Pelosi excluded; watchlist
+governance bias found and fixed separately (`3ff0516`). Details:
+phase3.1-validation-report.md and companions. Tests: modules 15/15,
+RS 9/9, CA 5/5, governance 10/10, all prior suites green.
 
 ## H. Market-data source matrix
 
@@ -307,3 +321,6 @@ creates or modifies them.
   live behaviour + user approval.
 - **Profitability:** unproven. SC01/SC08 are paper-trade candidates;
   swing scanners underperformed buy-and-hold; 5 EMA Short rejected.
+
+## Addendum 21 Dec 2026 — dynamic-universe governance
+Monitoring coverage superseded: no hardcoded stock symbols in production logic/config/prompts/reports; candidates only from dynamic sources; monitoring generated from candidates/positions/events. See `docs/reports/hardcoded-symbol-audit.md` and `docs/reports/dynamic-universe-governance-report.md`. Historical watchlist references above are retained as history, not production configuration.
