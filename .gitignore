@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets — never commit credentials/tokens
+.env
+*.env
+!.env.example
+
+# Runtime outputs (sample data + configs ARE committed)
+logs/
+reports/*.md
+!baseline/**/reports/*.md
+data/results-*.csv
+data/intraday-*.json
+*.db
+*.sqlite
+*.sqlite3
+
+# Editor/OS
+.DS_Store
+.idea/
+.vscode/
+data/raw/
+data/market/
+reports/phase3/*.json
+data/instruments/instrument_master_2026-12-21.csv

@@ -1,0 +1,330 @@
+# Upload manifest — Meta Muse V2 (prepared, pending push)
+
+Destination: https://github.com/modernbackend/market-data-scanner, branch `feature/meta-muse-v2-phase3` (parent agent pushes; do not merge to main without review).
+The destination repo already has a LICENSE — it is NOT overwritten by this staging tree.
+
+## Files (52)
+
+- `.gitignore`
+- `CHANGELOG.md`
+- `README.md`
+- `config/intraday.yaml`
+- `config/profile.yaml`
+- `config/scanners.yaml`
+- `data/sample/scanner_results_2026-12-18.csv`
+- `data/universe/nifty200.txt`
+- `docs/adr-broker-selection-deferred.md`
+- `docs/broker-adapter-design.md`
+- `docs/broker-capability-matrix.md`
+- `docs/data-coverage-phase2.md`
+- `docs/implementation-status-register.md`
+- `docs/n8n-workflow.md`
+- `docs/reports/META-MUSE-PHASE3-DELIVERY-REPORT.md`
+- `docs/reports/META-MUSE-V2-COMPLETE-PROJECT-REPORT.md`
+- `docs/reports/nse-bse-v2-audit-2026-12-20.md`
+- `docs/reports/nse-bse-v2-phase0-1-report-2026-12-20.md`
+- `docs/reports/nse-bse-v2-phase2-report-2026-12-21.md`
+- `docs/reports/phase3-historical-data-backfill.md`
+- `docs/scanner-audit-2026-12-20.md`
+- `reports/phase3/daily-market-intelligence.md`
+- `requirements.txt`
+- `src/stock_intel/__init__.py`
+- `src/stock_intel/aggregate.py`
+- `src/stock_intel/analytics/__init__.py`
+- `src/stock_intel/analytics/common.py`
+- `src/stock_intel/analytics/regime.py`
+- `src/stock_intel/analytics/relative_strength.py`
+- `src/stock_intel/analytics/sector_rotation.py`
+- `src/stock_intel/analytics/snapshot.py`
+- `src/stock_intel/backtest.py`
+- `src/stock_intel/cli.py`
+- `src/stock_intel/config.py`
+- `src/stock_intel/eod.py`
+- `src/stock_intel/filters.py`
+- `src/stock_intel/indicators.py`
+- `src/stock_intel/ingest.py`
+- `src/stock_intel/instruments.py`
+- `src/stock_intel/market_data.py`
+- `src/stock_intel/market_store.py`
+- `src/stock_intel/ranking.py`
+- `src/stock_intel/report.py`
+- `src/stock_intel/risk.py`
+- `src/stock_intel/signals.py`
+- `src/stock_intel/storage.py`
+- `src/stock_intel/tracking.py`
+- `tests/test_instruments.py`
+- `tests/test_phase2_data.py`
+- `tests/test_phase3_analytics.py`
+- `tests/test_smoke.py`
+- `MANIFEST.md`
+
+## Excluded categories
+
+- `.env`, credentials, broker tokens (none exist in this project)
+- Runtime SQLite databases (`*.db`) — regenerable from ingestion
+- Raw exchange files (unlicensed redistribution) — provenance below
+- Private/personal reports and runtime logs
+- Large generated datasets (instrument master CSV, backfill bars)
+
+## Raw exchange-file provenance (not uploaded)
+
+259 BSE bhavcopy files retained locally under `data/raw/`; SHA-256:
+- `data/raw/bse/2025-12-01/BhavCopy_BSE_CM_0_0_0_20251201_F_0000.CSV` · 58ecad71c27af5f8eb42007ac138444e98f0a0f88227e02b12417b88746e70cc · 829241 bytes
+- `data/raw/bse/2025-12-02/BhavCopy_BSE_CM_0_0_0_20251202_F_0000.CSV` · a00a566539d485ef92d6e301ec3272c2d87d277780aebe84b50f7d55c07908e3 · 813128 bytes
+- `data/raw/bse/2025-12-03/BhavCopy_BSE_CM_0_0_0_20251203_F_0000.CSV` · db5a307f3b977c6d2f7d3d0745e122f07963407dfca364f23471649f04cdb404 · 809585 bytes
+- `data/raw/bse/2025-12-04/BhavCopy_BSE_CM_0_0_0_20251204_F_0000.CSV` · 01f4d4e55e6f773c35d68d7301690bb7ad8ece179a8dd56d6648feb607970880 · 803941 bytes
+- `data/raw/bse/2025-12-05/BhavCopy_BSE_CM_0_0_0_20251205_F_0000.CSV` · 8591aa7e9ac663c9417139d05f8a751f87e0df119434aaa78e4a17805dfe170f · 804019 bytes
+- `data/raw/bse/2025-12-08/BhavCopy_BSE_CM_0_0_0_20251208_F_0000.CSV` · 5a775ebbf5595c9fed09443e3cb762311ab0e548c1708ca599e351029059fd30 · 839475 bytes
+- `data/raw/bse/2025-12-09/BhavCopy_BSE_CM_0_0_0_20251209_F_0000.CSV` · fd473d5d668e6202e75065b62dccc9ecd9128f9f7de64eee5a071fde7d6c42e0 · 807520 bytes
+- `data/raw/bse/2025-12-10/BhavCopy_BSE_CM_0_0_0_20251210_F_0000.CSV` · 8d715fd7eb37c550b546c6f24a3fd652a1ec2bd7b60e22f2fea307d181c36563 · 805812 bytes
+- `data/raw/bse/2025-12-11/BhavCopy_BSE_CM_0_0_0_20251211_F_0000.CSV` · 46bda7eae51f2f23cfcf1e5e699dff99a542f8b72ba4204270d610a7faf9b7f1 · 806620 bytes
+- `data/raw/bse/2025-12-12/BhavCopy_BSE_CM_0_0_0_20251212_F_0000.CSV` · 9a91e182d7f12dac32d3a962e22bfc935329965aae2c2fa65376d3e7b908c07b · 806819 bytes
+- `data/raw/bse/2025-12-15/BhavCopy_BSE_CM_0_0_0_20251215_F_0000.CSV` · 8877bb282c2698e914fa458cc9967785cfcfff08208cddccfe3e09606c60ba31 · 828977 bytes
+- `data/raw/bse/2025-12-16/BhavCopy_BSE_CM_0_0_0_20251216_F_0000.CSV` · 5839fcf82cbac4db630242b323c40c96b33771d6842bf5c12e92bda71b1b41ee · 803163 bytes
+- `data/raw/bse/2025-12-17/BhavCopy_BSE_CM_0_0_0_20251217_F_0000.CSV` · 5a1811e0a87252d3156bdaf314c25cbe00847f93d7dbfe34d03bc13276a87c11 · 806017 bytes
+- `data/raw/bse/2025-12-18/BhavCopy_BSE_CM_0_0_0_20251218_F_0000.CSV` · a5bdbd353753ff4722dcda908d148d66ad0a44d1ef5634b9b88be97a951ad33d · 810924 bytes
+- `data/raw/bse/2025-12-19/BhavCopy_BSE_CM_0_0_0_20251219_F_0000.CSV` · be84a98e12023f1ca333db9e847b11c92dccd58a4ec6c45e1969d4ee09d1a41a · 810169 bytes
+- `data/raw/bse/2025-12-22/BhavCopy_BSE_CM_0_0_0_20251222_F_0000.CSV` · 8417aec5c62e30db8a3aa8fd406d38bb61429ebb6a39535fa4b59b993b57ae4e · 848808 bytes
+- `data/raw/bse/2025-12-23/BhavCopy_BSE_CM_0_0_0_20251223_F_0000.CSV` · a083bb0bd9c94ecc35a1c11a2fcbc23fcde9dd79975194b49d895bca4eb9fd57 · 817374 bytes
+- `data/raw/bse/2025-12-24/BhavCopy_BSE_CM_0_0_0_20251224_F_0000.CSV` · 0965d29716934ec06e88bcac55c2e8be8fe401fa798f4e2572348059c0789df9 · 816346 bytes
+- `data/raw/bse/2025-12-26/BhavCopy_BSE_CM_0_0_0_20251226_F_0000.CSV` · 9ed198d721b8997515f12c35fc2a84aab20120e60a5c6e295891d0292e3804c1 · 817550 bytes
+- `data/raw/bse/2025-12-29/BhavCopy_BSE_CM_0_0_0_20251229_F_0000.CSV` · f14f8fdb7865a4b2e7d04cc5820237559674e1fa935e29cc76efd2ef9769b9da · 848029 bytes
+- `data/raw/bse/2025-12-30/BhavCopy_BSE_CM_0_0_0_20251230_F_0000.CSV` · d70b912f83ad3b43ac44366320db8f33722ffe6a820dc8e09cfbd9b68eca150e · 814371 bytes
+- `data/raw/bse/2025-12-31/BhavCopy_BSE_CM_0_0_0_20251231_F_0000.CSV` · 3fabdbfba33b47b40efe99d993f8bf4a8579e17aa26a21c0baeb1481f9a70ed6 · 818361 bytes
+- `data/raw/bse/2026-01-01/BhavCopy_BSE_CM_0_0_0_20260101_F_0000.CSV` · bcf8f28ee63d6daa8f4d14a722ac9a89f70b4f7b25ec20974c6e15b72afc57f6 · 800902 bytes
+- `data/raw/bse/2026-01-02/BhavCopy_BSE_CM_0_0_0_20260102_F_0000.CSV` · 4f5dcbd34444b77dac9ac2e88f5b8effe1e9f768021d52f2db8c9b77fc8cc0e4 · 823882 bytes
+- `data/raw/bse/2026-01-05/BhavCopy_BSE_CM_0_0_0_20260105_F_0000.CSV` · 93f8aacce23ca517de4d9861724b0845c330d15213492c9d591fb4d508a50720 · 838297 bytes
+- `data/raw/bse/2026-01-06/BhavCopy_BSE_CM_0_0_0_20260106_F_0000.CSV` · dbe07afd0baf4cb74742b7157c6437a8fe80a2ee2d006a943b702f12d20422f5 · 821962 bytes
+- `data/raw/bse/2026-01-07/BhavCopy_BSE_CM_0_0_0_20260107_F_0000.CSV` · 39c70853dabc6f18c0565c3470224bff50730c2fcacbdd331a4e491751b335e0 · 814281 bytes
+- `data/raw/bse/2026-01-08/BhavCopy_BSE_CM_0_0_0_20260108_F_0000.CSV` · f6377c1fc560a6c2b728dff226e51094a2cb7e5282b7e9331b5f8ef31f444348 · 816945 bytes
+- `data/raw/bse/2026-01-09/BhavCopy_BSE_CM_0_0_0_20260109_F_0000.CSV` · 2da8c94f36cc0ff84ce2c4b009018ccd18b4b0b8f1db731df27318e543da4b1f · 812938 bytes
+- `data/raw/bse/2026-01-12/BhavCopy_BSE_CM_0_0_0_20260112_F_0000.CSV` · f6ab8cd05333399990d05da58c4809024f75130eaf9627073cf4d1f2b82c4647 · 838827 bytes
+- `data/raw/bse/2026-01-13/BhavCopy_BSE_CM_0_0_0_20260113_F_0000.CSV` · 143accfe13435da7e8f23ee8228f69969b776e6a691b3dae2bd4d8a39f5e8676 · 807298 bytes
+- `data/raw/bse/2026-01-14/BhavCopy_BSE_CM_0_0_0_20260114_F_0000.CSV` · ded94d17c793451835377dca45cbc18fb35a451cb2983c17bdae5a52fa0fa3b7 · 809243 bytes
+- `data/raw/bse/2026-01-16/BhavCopy_BSE_CM_0_0_0_20260116_F_0000.CSV` · 0db777286ab68faf5e7b5f7a1fe8d6c4602e15441ed668aaeb7c44dbed0da720 · 819978 bytes
+- `data/raw/bse/2026-01-19/BhavCopy_BSE_CM_0_0_0_20260119_F_0000.CSV` · eecb425b72a54a51caea1afb1100bf5660825f843c3456e1f3b06d18920ddb2e · 837061 bytes
+- `data/raw/bse/2026-01-20/BhavCopy_BSE_CM_0_0_0_20260120_F_0000.CSV` · afe156617924d9b72ee46d1dd16a67f6daa7bf33d4940f1f6ff2cb11f5b0632a · 830611 bytes
+- `data/raw/bse/2026-01-21/BhavCopy_BSE_CM_0_0_0_20260121_F_0000.CSV` · 93be0d95098397edb3c98c229f56ff1b52f6ab042088861c952c50e572ac40e2 · 835596 bytes
+- `data/raw/bse/2026-01-22/BhavCopy_BSE_CM_0_0_0_20260122_F_0000.CSV` · 4075c315cda7d8def050a4d4e3f218c2000f35a57502951d0f99671b58884761 · 816822 bytes
+- `data/raw/bse/2026-01-23/BhavCopy_BSE_CM_0_0_0_20260123_F_0000.CSV` · f64de911872f7868cd4b97979a8de281357471e90aa5d6afd8eaf8daae798e27 · 811909 bytes
+- `data/raw/bse/2026-01-27/BhavCopy_BSE_CM_0_0_0_20260127_F_0000.CSV` · 651a64d4b578c6cea395d4fba58319d0643b0783986f908999dc9712f446559c · 844798 bytes
+- `data/raw/bse/2026-01-28/BhavCopy_BSE_CM_0_0_0_20260128_F_0000.CSV` · 16e3118196f350db352f8c5a73ed011c420545b8ee4ec3db9427bea97602902e · 823038 bytes
+- `data/raw/bse/2026-01-29/BhavCopy_BSE_CM_0_0_0_20260129_F_0000.CSV` · b78e4cfe857d81c4309aab07674e74f99e266ff3473158deb117b179bc20aded · 825630 bytes
+- `data/raw/bse/2026-01-30/BhavCopy_BSE_CM_0_0_0_20260130_F_0000.CSV` · 0c0120881f63cd6e37a2837383f426af21ac0a7124e008a1e80ef7ecc52e5bde · 824475 bytes
+- `data/raw/bse/2026-02-02/BhavCopy_BSE_CM_0_0_0_20260202_F_0000.CSV` · 49641f66371e520951d4bc8fb28526567a79534bfffa273c0e36d28332d5547a · 835883 bytes
+- `data/raw/bse/2026-02-03/BhavCopy_BSE_CM_0_0_0_20260203_F_0000.CSV` · ea5409c3a7cf4169248ba95188fb6ddef63baf6e822aeb81fbfde76816566f83 · 835429 bytes
+- `data/raw/bse/2026-02-04/BhavCopy_BSE_CM_0_0_0_20260204_F_0000.CSV` · 82938ce057e68d22f0a332f3a22153448481d55474bda25ff84bc8bda2ef62e5 · 817589 bytes
+- `data/raw/bse/2026-02-05/BhavCopy_BSE_CM_0_0_0_20260205_F_0000.CSV` · 954961f47d04970960f64fe101740c1264e3e6b68c5f9639498a26096af18491 · 810423 bytes
+- `data/raw/bse/2026-02-06/BhavCopy_BSE_CM_0_0_0_20260206_F_0000.CSV` · b4bbbdd9e2d881c490ae3fb35e92d446c55c7a2828bc12af2908d16230f452b2 · 819359 bytes
+- `data/raw/bse/2026-02-09/BhavCopy_BSE_CM_0_0_0_20260209_F_0000.CSV` · c1798c3d99fec6b461cec7e46d75d0c0c5ed41b01ed9787bf43d6bcd8ff67c3b · 854137 bytes
+- `data/raw/bse/2026-02-10/BhavCopy_BSE_CM_0_0_0_20260210_F_0000.CSV` · 956a57c0dd39b1c858e3ca91d2786b9a7a91706800cb5de049edf85f5f8eaa58 · 829421 bytes
+- `data/raw/bse/2026-02-11/BhavCopy_BSE_CM_0_0_0_20260211_F_0000.CSV` · 1033ce1beff87ba5914a16d36e7b3ca27944f2e34f24fb7a9cd98d241e22ab85 · 818098 bytes
+- `data/raw/bse/2026-02-12/BhavCopy_BSE_CM_0_0_0_20260212_F_0000.CSV` · 4c12dbaa51c9edc51e114cc6488732b859ac729c08cd639697bc82633795c0be · 815096 bytes
+- `data/raw/bse/2026-02-13/BhavCopy_BSE_CM_0_0_0_20260213_F_0000.CSV` · e24734ac344058cc16fd6c4929c3aa1e51ab1fcf5053456450e7cdfd6d46e547 · 814066 bytes
+- `data/raw/bse/2026-02-16/BhavCopy_BSE_CM_0_0_0_20260216_F_0000.CSV` · 70467967aeb25601fbeaa6fed5952e2032136af441fe1b1b667dfad1d9fb1d17 · 839239 bytes
+- `data/raw/bse/2026-02-17/BhavCopy_BSE_CM_0_0_0_20260217_F_0000.CSV` · d89292812ec819576074d95cf97bfcc9ec8f86002ed81c383f2aff6a0c02c450 · 811701 bytes
+- `data/raw/bse/2026-02-18/BhavCopy_BSE_CM_0_0_0_20260218_F_0000.CSV` · 1e247578232b0c9870ab4cace88cca2e0329d25ef289457017b6e6ed8d1aa34a · 816617 bytes
+- `data/raw/bse/2026-02-19/BhavCopy_BSE_CM_0_0_0_20260219_F_0000.CSV` · 71c8a0d0e54a9159f694c8ecd9375dbc3aae9b28d28db66092948615f28b9f06 · 805935 bytes
+- `data/raw/bse/2026-02-20/BhavCopy_BSE_CM_0_0_0_20260220_F_0000.CSV` · d9d0035ed75cc950491f7d04c6dd13f837dfc804b78b3d5681e81e2eb46e810f · 804074 bytes
+- `data/raw/bse/2026-02-23/BhavCopy_BSE_CM_0_0_0_20260223_F_0000.CSV` · 7135bc263602fa17a29f23348cbc21b4bc0e76f85d954c03e9c3984c31411ba1 · 838213 bytes
+- `data/raw/bse/2026-02-24/BhavCopy_BSE_CM_0_0_0_20260224_F_0000.CSV` · c85c68210dc3af2a23406e192f4d5fef4501322fa6d09639fec786db0da7e892 · 812507 bytes
+- `data/raw/bse/2026-02-25/BhavCopy_BSE_CM_0_0_0_20260225_F_0000.CSV` · b16faf7bc522167b328586cc15536b11919fa715e5584b40cdfc8a1e08e0c581 · 816884 bytes
+- `data/raw/bse/2026-02-26/BhavCopy_BSE_CM_0_0_0_20260226_F_0000.CSV` · 09c7941ea3d1633f3c311d61fd5683996e2a4c1c9e62a37e9a75a5e8e113233d · 809077 bytes
+- `data/raw/bse/2026-02-27/BhavCopy_BSE_CM_0_0_0_20260227_F_0000.CSV` · 719c786dbf66861b074dc71f24300b067debeb78b683b45df6a566ef4a0c0170 · 813998 bytes
+- `data/raw/bse/2026-03-02/BhavCopy_BSE_CM_0_0_0_20260302_F_0000.CSV` · f1712f3b90cea46addc89826146d31a43e4cf00e3a0c03f5137c0e117d255e6f · 851904 bytes
+- `data/raw/bse/2026-03-04/BhavCopy_BSE_CM_0_0_0_20260304_F_0000.CSV` · c107c13c78a08a69787b685fe6449d5c68cb26480e7bb9f0359b8b6b00de88ec · 842143 bytes
+- `data/raw/bse/2026-03-05/BhavCopy_BSE_CM_0_0_0_20260305_F_0000.CSV` · 6a64fc938895711f7d96a3ab632458812f4e6400c9374145aee06c1d15d08803 · 828185 bytes
+- `data/raw/bse/2026-03-06/BhavCopy_BSE_CM_0_0_0_20260306_F_0000.CSV` · cca0c0d0de3ba55bb0d3bfab9e8234bc2100232a69c0265d679f64b0df76ab5e · 818129 bytes
+- `data/raw/bse/2026-03-09/BhavCopy_BSE_CM_0_0_0_20260309_F_0000.CSV` · c195dcd91435e87d471481aa63494c2cd8bcba94b12fe2392480dacf97b8d95d · 861384 bytes
+- `data/raw/bse/2026-03-10/BhavCopy_BSE_CM_0_0_0_20260310_F_0000.CSV` · 9f897fa5d0852b83eda68295ec14f21d259965479db5a12c93dd826378b26a17 · 836351 bytes
+- `data/raw/bse/2026-03-11/BhavCopy_BSE_CM_0_0_0_20260311_F_0000.CSV` · 09f4f5de62d3bf0d15d9171bb12070df8129554d3c4ca5b19d81b80edc6f5f91 · 828553 bytes
+- `data/raw/bse/2026-03-12/BhavCopy_BSE_CM_0_0_0_20260312_F_0000.CSV` · e7a9597e8fd990d3a92c53decad4dacdab52d566f51903f7f7dc29a79cd83523 · 823314 bytes
+- `data/raw/bse/2026-03-13/BhavCopy_BSE_CM_0_0_0_20260313_F_0000.CSV` · 8c50294656c768f5530d3886704fdfcc0d532fd3a6b1f8c97cba02dcce83c12d · 841878 bytes
+- `data/raw/bse/2026-03-16/BhavCopy_BSE_CM_0_0_0_20260316_F_0000.CSV` · 5482d69ccb5db13ed8dcc414323e709b3b2ff1cc9a609b8eed8b3de54b188d6a · 865514 bytes
+- `data/raw/bse/2026-03-17/BhavCopy_BSE_CM_0_0_0_20260317_F_0000.CSV` · f29cff52957b202fa06ad64eadd70861b40ef26ff0b05d535962d5ba52401acf · 827155 bytes
+- `data/raw/bse/2026-03-18/BhavCopy_BSE_CM_0_0_0_20260318_F_0000.CSV` · 9f605f3cdf4f59c3a90d096759e2f28447564da1221895d97635069bd37ee3d6 · 832957 bytes
+- `data/raw/bse/2026-03-19/BhavCopy_BSE_CM_0_0_0_20260319_F_0000.CSV` · c9c3c3cd8fac349ae569483065068fbc0fd376b2ee96e632c077a5301fa11668 · 831431 bytes
+- `data/raw/bse/2026-03-20/BhavCopy_BSE_CM_0_0_0_20260320_F_0000.CSV` · 525c6d9478ae4915d584e254ce957d12d671bad3da18058f761f7c734c0df3c3 · 830337 bytes
+- `data/raw/bse/2026-03-23/BhavCopy_BSE_CM_0_0_0_20260323_F_0000.CSV` · 354fc9277dbc115b7b1046b586fe657bd887ec943766aab20944634ca415c843 · 875043 bytes
+- `data/raw/bse/2026-03-24/BhavCopy_BSE_CM_0_0_0_20260324_F_0000.CSV` · e35acc25fa2e93dc4df4a032690583e6416e7139e522b605591f6fcb97a7c82b · 837826 bytes
+- `data/raw/bse/2026-03-25/BhavCopy_BSE_CM_0_0_0_20260325_F_0000.CSV` · 49d5ad0c54672e207bf5616450428a8749f083ac5e97228997e8444e9ec7a776 · 843303 bytes
+- `data/raw/bse/2026-03-27/BhavCopy_BSE_CM_0_0_0_20260327_F_0000.CSV` · 0a541b76069ea600392f35b0f22506f5604d300cff303e25f0333cbf32e9725e · 863123 bytes
+- `data/raw/bse/2026-03-30/BhavCopy_BSE_CM_0_0_0_20260330_F_0000.CSV` · 5197f95457d4171433eb10af00b3c4c2dd424354aaa5971f309e5fea8e97b6a0 · 871851 bytes
+- `data/raw/bse/2026-04-01/BhavCopy_BSE_CM_0_0_0_20260401_F_0000.CSV` · fa0f8af079673a25ffc76c742222509061096065698180c7e1cce82c3edabe61 · 839238 bytes
+- `data/raw/bse/2026-04-02/BhavCopy_BSE_CM_0_0_0_20260402_F_0000.CSV` · 7718cb7649c42bc93aa1fe087ccfc3a2d20373e1b5824e542ff4889d69ec5774 · 824731 bytes
+- `data/raw/bse/2026-04-06/BhavCopy_BSE_CM_0_0_0_20260406_F_0000.CSV` · 72f365a6b272797ea0fe31aa25c9862b66fc0604a2d881192f5a74ae851afcd8 · 858534 bytes
+- `data/raw/bse/2026-04-07/BhavCopy_BSE_CM_0_0_0_20260407_F_0000.CSV` · 5dbdd4bd8d30ed9c9442ceec7882dfa0e73c30dd311cba20f6e2f78127416227 · 824811 bytes
+- `data/raw/bse/2026-04-08/BhavCopy_BSE_CM_0_0_0_20260408_F_0000.CSV` · e68d5b697cd31ff7c002e7c2b9c421bf8556959200aec8d5344b8a53b46cadb2 · 847615 bytes
+- `data/raw/bse/2026-04-09/BhavCopy_BSE_CM_0_0_0_20260409_F_0000.CSV` · 6f8a99e32b706bd7d4735dc112e70356aab00485cbf68a596bb3b31bccad9f26 · 827397 bytes
+- `data/raw/bse/2026-04-10/BhavCopy_BSE_CM_0_0_0_20260410_F_0000.CSV` · 23c3c6fe027e097e171568bb2879dfe360d6bcdbeb2309e50482049dcf921522 · 836825 bytes
+- `data/raw/bse/2026-04-13/BhavCopy_BSE_CM_0_0_0_20260413_F_0000.CSV` · 1c0a4b1dd0c6d8bb8f11cfe19e102e37ea042791db546d26653fea18d0c4b6ea · 854046 bytes
+- `data/raw/bse/2026-04-15/BhavCopy_BSE_CM_0_0_0_20260415_F_0000.CSV` · 418859bc790abfb37aa7e9c2df718b2175fb3298aa2bea6b266a556d1ac1c6a3 · 858754 bytes
+- `data/raw/bse/2026-04-16/BhavCopy_BSE_CM_0_0_0_20260416_F_0000.CSV` · 95a00315e55434e39eac29e557577a2d645ae917d7a76a46cc11b5ceefb0cd4a · 850535 bytes
+- `data/raw/bse/2026-04-17/BhavCopy_BSE_CM_0_0_0_20260417_F_0000.CSV` · 38412a5f803b11f2624a464c25e966c0645222db597b3310126f761e0101e7bb · 845991 bytes
+- `data/raw/bse/2026-04-20/BhavCopy_BSE_CM_0_0_0_20260420_F_0000.CSV` · 4be4320b63c7f03843efc53eaeeea44e55593ed27255eca07194ed7d5c0aebb2 · 859002 bytes
+- `data/raw/bse/2026-04-21/BhavCopy_BSE_CM_0_0_0_20260421_F_0000.CSV` · 1d6b04efb6dbb45ff79bcbfef30f419052468e1d7143ec9527781a576b9132af · 832939 bytes
+- `data/raw/bse/2026-04-22/BhavCopy_BSE_CM_0_0_0_20260422_F_0000.CSV` · 65068961f4a1621a1d9bfbb243afcdf63e4df17ce10ade86093b4dfe5a824179 · 831927 bytes
+- `data/raw/bse/2026-04-23/BhavCopy_BSE_CM_0_0_0_20260423_F_0000.CSV` · e9e4c6198fedb20028bebf255109b1524411329bd1e4d81fd075b1b376f3961f · 835667 bytes
+- `data/raw/bse/2026-04-24/BhavCopy_BSE_CM_0_0_0_20260424_F_0000.CSV` · e9ec2aeaa6e505038fcdba0bc9792984ed30753ac73a9805ed269752860a790b · 830483 bytes
+- `data/raw/bse/2026-04-27/BhavCopy_BSE_CM_0_0_0_20260427_F_0000.CSV` · ade6d0e054112f4f95735d62f2b89c6762eee1b34edc6f0c0beb43d096e923d4 · 853360 bytes
+- `data/raw/bse/2026-04-28/BhavCopy_BSE_CM_0_0_0_20260428_F_0000.CSV` · e61d80c92f132ab1403c65b16ed343fb2ede2fdc7dcfc3b32f381c8f37c72520 · 831510 bytes
+- `data/raw/bse/2026-04-29/BhavCopy_BSE_CM_0_0_0_20260429_F_0000.CSV` · 93016916640e4477f041c9e023c89471c29a74b742f40db42d340d49bcd36407 · 829834 bytes
+- `data/raw/bse/2026-04-30/BhavCopy_BSE_CM_0_0_0_20260430_F_0000.CSV` · 224a173bae7c3bf934aba521e3fc65041a5adde1187f7591ebfad09d169cd8df · 813922 bytes
+- `data/raw/bse/2026-05-04/BhavCopy_BSE_CM_0_0_0_20260504_F_0000.CSV` · 491e1de8358bf18b5c7473cc240b550ea593e69cb7c0a8c3f48789588ec0dfeb · 858795 bytes
+- `data/raw/bse/2026-05-05/BhavCopy_BSE_CM_0_0_0_20260505_F_0000.CSV` · 8f326a61597d89140bc4660699a6499f621ab13f6067dcce0f33cd17cc954d05 · 819425 bytes
+- `data/raw/bse/2026-05-06/BhavCopy_BSE_CM_0_0_0_20260506_F_0000.CSV` · b6c3ee13d871e1dd806b261756b61e77c32325d19927d41d994dd19fa962c86d · 829839 bytes
+- `data/raw/bse/2026-05-07/BhavCopy_BSE_CM_0_0_0_20260507_F_0000.CSV` · 28a1f9b1eeff96ae57a0afd8efefb2069dc041d85c083f3da3e81828adb832c0 · 829922 bytes
+- `data/raw/bse/2026-05-08/BhavCopy_BSE_CM_0_0_0_20260508_F_0000.CSV` · f90a67806375d6075ff6a081b1b2f91fd0328d5cde9f4f64437e1e7523cbda8a · 826733 bytes
+- `data/raw/bse/2026-05-11/BhavCopy_BSE_CM_0_0_0_20260511_F_0000.CSV` · 6c155ed81e0231d3825a7fc22e65f5c051f320be287de82653720d98819564a5 · 849722 bytes
+- `data/raw/bse/2026-05-12/BhavCopy_BSE_CM_0_0_0_20260512_F_0000.CSV` · 0d9ef8d63aec622f81c065cb377fe0b61a594107e79462ca66606f69ed1f4ef0 · 830884 bytes
+- `data/raw/bse/2026-05-13/BhavCopy_BSE_CM_0_0_0_20260513_F_0000.CSV` · 143e05acd06c6c9d25de4f4a2d4624c20eaf56c632db1dcab853f6e0739f17a4 · 822040 bytes
+- `data/raw/bse/2026-05-14/BhavCopy_BSE_CM_0_0_0_20260514_F_0000.CSV` · a8b3d1e60937ef9a730201e86dd42626e6b600a34190250c0a555745a1647dae · 821198 bytes
+- `data/raw/bse/2026-05-15/BhavCopy_BSE_CM_0_0_0_20260515_F_0000.CSV` · 7a36b33b0128eba35450f1222557557401eca2deef35c17dc28b3869f22ac079 · 814304 bytes
+- `data/raw/bse/2026-05-18/BhavCopy_BSE_CM_0_0_0_20260518_F_0000.CSV` · a52f05e483f39f5e358afbb92a47a96e9f9c3d951f1842e8231dab6d7a71c381 · 840336 bytes
+- `data/raw/bse/2026-05-19/BhavCopy_BSE_CM_0_0_0_20260519_F_0000.CSV` · 37233f593d750d8a010eee92477b5d0f855486a0a0c96c5f03c9f7d0a384732b · 820231 bytes
+- `data/raw/bse/2026-05-20/BhavCopy_BSE_CM_0_0_0_20260520_F_0000.CSV` · 274fc81d81ba8c3dd8e1338391f9c88ae1afe86dd71f125e972ebe4f5634c55b · 810396 bytes
+- `data/raw/bse/2026-05-21/BhavCopy_BSE_CM_0_0_0_20260521_F_0000.CSV` · 0ab471d052bc7df12bc97457130d3648e0f52ddd199ee95ed9c5a9603e4201d6 · 819317 bytes
+- `data/raw/bse/2026-05-22/BhavCopy_BSE_CM_0_0_0_20260522_F_0000.CSV` · 72a04188eed4e1043ef81ba2b80eaf8d307e74c268a30ade2607358d2383c3bc · 817610 bytes
+- `data/raw/bse/2026-05-25/BhavCopy_BSE_CM_0_0_0_20260525_F_0000.CSV` · 46eb6cc0ed5ab37e430498f46ffc7c0b9a52f58252ff2f7e3b56b7f98d632cdc · 854190 bytes
+- `data/raw/bse/2026-05-26/BhavCopy_BSE_CM_0_0_0_20260526_F_0000.CSV` · 80685fe5cf8c005162ff48a8320f07446aebd8e382d1e0f4d074a7ea985036d5 · 820294 bytes
+- `data/raw/bse/2026-05-27/BhavCopy_BSE_CM_0_0_0_20260527_F_0000.CSV` · ef8ff14652b65ecdfaf76219a3fe6bbf0f1ecbed2d0afe2999367ff951556000 · 829000 bytes
+- `data/raw/bse/2026-05-29/BhavCopy_BSE_CM_0_0_0_20260529_F_0000.CSV` · c11b4705f80a3e7a6ff721891f4307b13403a028284de4a7e131adfbe66caff3 · 845698 bytes
+- `data/raw/bse/2026-06-01/BhavCopy_BSE_CM_0_0_0_20260601_F_0000.CSV` · 58b6c877f47adc2966c941433b4d1c93a43e7f2cd1e91934dc5585e7d2589b4f · 860227 bytes
+- `data/raw/bse/2026-06-02/BhavCopy_BSE_CM_0_0_0_20260602_F_0000.CSV` · eac217f832d8cba39b0f08be001ccfde661043eb609a3cc49ba997da27e377c7 · 832502 bytes
+- `data/raw/bse/2026-06-03/BhavCopy_BSE_CM_0_0_0_20260603_F_0000.CSV` · 860981bcc4294556da6b05c85b3263201a6df5ec52d3a4300651a0233ead28f1 · 830315 bytes
+- `data/raw/bse/2026-06-04/BhavCopy_BSE_CM_0_0_0_20260604_F_0000.CSV` · e3d18ec236f0bb9a1c0f2ee80cceecf71800f0787f4a577e90d460b04ca9609d · 819965 bytes
+- `data/raw/bse/2026-06-05/BhavCopy_BSE_CM_0_0_0_20260605_F_0000.CSV` · 8a74805298935a21877e7b6ea9d8ad155eb4bf56cda525e4f775681d41256229 · 824399 bytes
+- `data/raw/bse/2026-06-08/BhavCopy_BSE_CM_0_0_0_20260608_F_0000.CSV` · 5386b75a9d00523743ac2ad4698991763fe25c8c446c41e44306a3c9771fe4f5 · 862154 bytes
+- `data/raw/bse/2026-06-09/BhavCopy_BSE_CM_0_0_0_20260609_F_0000.CSV` · 5ac2d870dd4e522b40d1fd6ae0f4ff5899e0a416fe48d3fcf02001ebecdf4a5b · 829426 bytes
+- `data/raw/bse/2026-06-10/BhavCopy_BSE_CM_0_0_0_20260610_F_0000.CSV` · d311d6a7ea23b4fe1308fb2956f7e3e405a7b71c5a0f5dd4941832f5d0132262 · 827082 bytes
+- `data/raw/bse/2026-06-11/BhavCopy_BSE_CM_0_0_0_20260611_F_0000.CSV` · e41ca741069ac22534d88a31a28c1cf31dbf0ea6c1bdbda4b42b7662e34d9572 · 830710 bytes
+- `data/raw/bse/2026-06-12/BhavCopy_BSE_CM_0_0_0_20260612_F_0000.CSV` · 15740c0d06d53f588fc64f6327e58e1326d0e54b7e39182bd599037c6b162cc7 · 833381 bytes
+- `data/raw/bse/2026-06-15/BhavCopy_BSE_CM_0_0_0_20260615_F_0000.CSV` · 3f302e9dee9c206f8400c480d7803ae6df152a31ff3b8322a5dcf4f13ff663d9 · 869329 bytes
+- `data/raw/bse/2026-06-16/BhavCopy_BSE_CM_0_0_0_20260616_F_0000.CSV` · 1cea88e665a7725310dc0a29bf2eab4b50f49a8cc575bc2d8c4505fe0f941cea · 838322 bytes
+- `data/raw/bse/2026-06-17/BhavCopy_BSE_CM_0_0_0_20260617_F_0000.CSV` · 65f00c3076c587bc671ca23def903d45739e11bfcda4da78f2c425c55642fc14 · 834616 bytes
+- `data/raw/bse/2026-06-18/BhavCopy_BSE_CM_0_0_0_20260618_F_0000.CSV` · 22f4c2dfa940f1e457025ea69a56f73bbba8d05deb2dd0c195984b9281ab880a · 828869 bytes
+- `data/raw/bse/2026-06-19/BhavCopy_BSE_CM_0_0_0_20260619_F_0000.CSV` · e77d00ba8c12e9d01dda341e2b77342c24d05c14e972bad72ee7b00b22cdd4c5 · 834276 bytes
+- `data/raw/bse/2026-06-22/BhavCopy_BSE_CM_0_0_0_20260622_F_0000.CSV` · 80bcd1dc9b4cd09eda6a2c2ea2df1ef4a81cde556618904a7f50c496c0285506 · 869584 bytes
+- `data/raw/bse/2026-06-23/BhavCopy_BSE_CM_0_0_0_20260623_F_0000.CSV` · 4e6145bde2bf9c9b231f5a8a1af5f90e6580dda6480f14f1d29ca71b9420a788 · 837557 bytes
+- `data/raw/bse/2026-06-24/BhavCopy_BSE_CM_0_0_0_20260624_F_0000.CSV` · dc90724cfa7d900db6dc4176fa744edf272e05e9cd54e65df779a7b6357b132c · 832968 bytes
+- `data/raw/bse/2026-06-25/BhavCopy_BSE_CM_0_0_0_20260625_F_0000.CSV` · 44a5e28c5a83749202429070d9840c382453e20b0d2785ff7d328faab79bd573 · 833365 bytes
+- `data/raw/bse/2026-06-29/BhavCopy_BSE_CM_0_0_0_20260629_F_0000.CSV` · 38af5937908ae370bcb7e1d08a2314fa49a726490a4e3e3be557f12e01d06437 · 864518 bytes
+- `data/raw/bse/2026-06-30/BhavCopy_BSE_CM_0_0_0_20260630_F_0000.CSV` · 9c9675ce6bfe86e0e3dba457a8e70a82aa5809139831a60a7f49125773f452d8 · 840821 bytes
+- `data/raw/bse/2026-07-01/BhavCopy_BSE_CM_0_0_0_20260701_F_0000.CSV` · 03fbcd73328d3740423425df1d349b425729fc5488fc5ce5b1ac0ea144b3d7f7 · 845885 bytes
+- `data/raw/bse/2026-07-02/BhavCopy_BSE_CM_0_0_0_20260702_F_0000.CSV` · 975adbb0bfad3cdd10d3e7f425e0bd98a5d651544bba79d54de22ff9f87faa9c · 847168 bytes
+- `data/raw/bse/2026-07-03/BhavCopy_BSE_CM_0_0_0_20260703_F_0000.CSV` · 4a0e72d841a43055fd4949029fd7d94fab93ae8fe6545006edf0784c14466fa7 · 844834 bytes
+- `data/raw/bse/2026-07-06/BhavCopy_BSE_CM_0_0_0_20260706_F_0000.CSV` · 71c081a19c413a050a818aabe82acf2797e5a94439e9a54d37c2230440b28d66 · 855500 bytes
+- `data/raw/bse/2026-07-07/BhavCopy_BSE_CM_0_0_0_20260707_F_0000.CSV` · 5f6ed921d507b4d7aa6457ad8f58d73e30f9c97c569900b8ca9aa8a833502675 · 827682 bytes
+- `data/raw/bse/2026-07-08/BhavCopy_BSE_CM_0_0_0_20260708_F_0000.CSV` · d7beca1c3e72bb22075c00ea381a72fe01b6bd46620f6a5e452b8ce07df00b1a · 847251 bytes
+- `data/raw/bse/2026-07-09/BhavCopy_BSE_CM_0_0_0_20260709_F_0000.CSV` · 388332b4d144354c88c14663d5b3fb3b5ae391a47fa8dc9af4bc2388caf8f9b9 · 833900 bytes
+- `data/raw/bse/2026-07-10/BhavCopy_BSE_CM_0_0_0_20260710_F_0000.CSV` · 927ac9b794c7149451384a65a82e25dc1dbb7f9db865b1c84a9c811724cae408 · 832303 bytes
+- `data/raw/bse/2026-07-13/BhavCopy_BSE_CM_0_0_0_20260713_F_0000.CSV` · 59b3c7d551fa15f5221939c051dec1fbfbaf2154e67c0e4a9e5d54bff5d83ef7 · 862365 bytes
+- `data/raw/bse/2026-07-14/BhavCopy_BSE_CM_0_0_0_20260714_F_0000.CSV` · 2096aae7d4335a2145b6eb04dce5bc7551a978e1e9551fc23fac35d4ecd77858 · 833226 bytes
+- `data/raw/bse/2026-07-15/BhavCopy_BSE_CM_0_0_0_20260715_F_0000.CSV` · 2fe7896a94b397605c44a896c1e3f328bb6409f125194919cb54a306619237be · 830071 bytes
+- `data/raw/bse/2026-07-16/BhavCopy_BSE_CM_0_0_0_20260716_F_0000.CSV` · 2fd11a38f144580b2ddad37891e4ab0c85155fc078801b27239c6f86e0611f16 · 828373 bytes
+- `data/raw/bse/2026-07-17/BhavCopy_BSE_CM_0_0_0_20260717_F_0000.CSV` · 52d2d84097f48003b2f6838f9561c58c2b646fdef5baa670510fdb1ccf44d7ee · 822787 bytes
+- `data/raw/bse/2026-07-20/BhavCopy_BSE_CM_0_0_0_20260720_F_0000.CSV` · 1239663a6f5c230438342010ae0ada9f043ae9e06cb97888126ce8b198de2574 · 851412 bytes
+- `data/raw/bse/2026-07-21/BhavCopy_BSE_CM_0_0_0_20260721_F_0000.CSV` · 86afdfc83a0a1353eeb02760453c417c5dbf9f0bf2534068804409fb84d531e4 · 828386 bytes
+- `data/raw/bse/2026-07-22/BhavCopy_BSE_CM_0_0_0_20260722_F_0000.CSV` · bcda0d1d4f70dd49720adc3ff193642a7bff2af87ffe6156f1b24c786f249541 · 827779 bytes
+- `data/raw/bse/2026-07-23/BhavCopy_BSE_CM_0_0_0_20260723_F_0000.CSV` · 555a6b7a452fca261ee3e9abbccb0e33320d01c6c4ff72b29540f3cb004b38e2 · 822817 bytes
+- `data/raw/bse/2026-07-24/BhavCopy_BSE_CM_0_0_0_20260724_F_0000.CSV` · f80fe2de103a8683cab41d3f1ed9c3fca67367c9c717ef47ceae45ab9728747d · 829764 bytes
+- `data/raw/bse/2026-07-27/BhavCopy_BSE_CM_0_0_0_20260727_F_0000.CSV` · f2a06d9c33b5b48afceb6311c80771ae7b8d4ffddb17219671fb1cdb24c7b96e · 861248 bytes
+- `data/raw/bse/2026-07-28/BhavCopy_BSE_CM_0_0_0_20260728_F_0000.CSV` · 5e49ba44663863ff25953778388c0c4ca9f0edf690f79666f3c38e415e99cb36 · 832918 bytes
+- `data/raw/bse/2026-07-29/BhavCopy_BSE_CM_0_0_0_20260729_F_0000.CSV` · 583bc75ad143335ff963ebf62a81f389b6a265ce5694db4cdbbee1d8b5772304 · 828106 bytes
+- `data/raw/bse/2026-07-30/BhavCopy_BSE_CM_0_0_0_20260730_F_0000.CSV` · eefc184aff0d6af524b3f2d7c27c04d8d6b1fb21a60abcfef67af80f292f2395 · 833000 bytes
+- `data/raw/bse/2026-07-31/BhavCopy_BSE_CM_0_0_0_20260731_F_0000.CSV` · 1d2ca8d1897607cc4f8d4fe7e5ecbaf6354428a43764381a0a12c27ef3987af3 · 835639 bytes
+- `data/raw/bse/2026-08-03/BhavCopy_BSE_CM_0_0_0_20260803_F_0000.CSV` · 660878df18ba86479c89a53db8198116d4af3215df82da3652907116cd417ffd · 869865 bytes
+- `data/raw/bse/2026-08-04/BhavCopy_BSE_CM_0_0_0_20260804_F_0000.CSV` · 2d2843d31bee748063b45d0d18492c71b7ea09631239ac2634b38791a0e21792 · 843662 bytes
+- `data/raw/bse/2026-08-05/BhavCopy_BSE_CM_0_0_0_20260805_F_0000.CSV` · d5ee6ee66435071774b68e58fae951cbfda1e5efceb933c923029f2317937ace · 844615 bytes
+- `data/raw/bse/2026-08-06/BhavCopy_BSE_CM_0_0_0_20260806_F_0000.CSV` · 0aa083550a4dacf61daa9e77043d7af79048b59b3d79aa9eab19533dba3e5440 · 849752 bytes
+- `data/raw/bse/2026-08-07/BhavCopy_BSE_CM_0_0_0_20260807_F_0000.CSV` · 15a3b8847a32a92415702d0704f4718820827926b254d0d388122b375845f0eb · 845830 bytes
+- `data/raw/bse/2026-08-10/BhavCopy_BSE_CM_0_0_0_20260810_F_0000.CSV` · 687d4887c2c62cf30f885b132935de83f99e1cb3d32669a40098a10209b05fa1 · 879217 bytes
+- `data/raw/bse/2026-08-11/BhavCopy_BSE_CM_0_0_0_20260811_F_0000.CSV` · e3b20406d70cd6c94007c6479cb33b192599372bbcd229e2dfa4ffa889dfce54 · 853991 bytes
+- `data/raw/bse/2026-08-12/BhavCopy_BSE_CM_0_0_0_20260812_F_0000.CSV` · 367d0109e84cade24160a0710da504b1b6b097f79254dbc1196ceeb61f05aa7e · 846793 bytes
+- `data/raw/bse/2026-08-13/BhavCopy_BSE_CM_0_0_0_20260813_F_0000.CSV` · fa94b2d071703917a1039f715e1b65bd52ddf90df1ff151e960a14abf369d1ac · 851176 bytes
+- `data/raw/bse/2026-08-14/BhavCopy_BSE_CM_0_0_0_20260814_F_0000.CSV` · 09acbc9bd32bd4b188aec10e5b32e67e10e79fbac31fa763b3fac57ca049c72d · 841004 bytes
+- `data/raw/bse/2026-08-17/BhavCopy_BSE_CM_0_0_0_20260817_F_0000.CSV` · 7f1d03065e38d512c7b2afcd48dbad924bdcfd41d63324269a5f60892fc3a7c5 · 879736 bytes
+- `data/raw/bse/2026-08-18/BhavCopy_BSE_CM_0_0_0_20260818_F_0000.CSV` · a65b0dc43a472b21b07943eade7824829dd617afbb8aac337c70ab9fab5174de · 843425 bytes
+- `data/raw/bse/2026-08-19/BhavCopy_BSE_CM_0_0_0_20260819_F_0000.CSV` · f21f406d680d87ec555278c8c19e6dcf701eb5d421f74a323fd75b463b1ecf65 · 842242 bytes
+- `data/raw/bse/2026-08-20/BhavCopy_BSE_CM_0_0_0_20260820_F_0000.CSV` · 498727d0057b8f7e8c7808e6506e4a27cf77749b51ee324b6a86a88b1f888177 · 856185 bytes
+- `data/raw/bse/2026-08-21/BhavCopy_BSE_CM_0_0_0_20260821_F_0000.CSV` · 3ef8e5b8a3aadc40a531c226c6a97e2a32a924252501d6bb10c575f2e73fe9c8 · 855090 bytes
+- `data/raw/bse/2026-08-24/BhavCopy_BSE_CM_0_0_0_20260824_F_0000.CSV` · 1f24ae3f1aa9a10eb439819dc23c57a85eb1916d5241d849fb228a4d3f67ab0b · 878417 bytes
+- `data/raw/bse/2026-08-25/BhavCopy_BSE_CM_0_0_0_20260825_F_0000.CSV` · 27b1037f676ebc34032af19a1827a99ea0c11930a010ae8957e3f3f487f4f76b · 848246 bytes
+- `data/raw/bse/2026-08-26/BhavCopy_BSE_CM_0_0_0_20260826_F_0000.CSV` · 333b50e1ba496fef87c951d4685b93e282e16bede05d98d0369bc536a8d22fc6 · 845256 bytes
+- `data/raw/bse/2026-08-27/BhavCopy_BSE_CM_0_0_0_20260827_F_0000.CSV` · caa221a1c2dc4480aae2c9fbb92a0a8011f31513c94ccde723abe91a290a6e28 · 842261 bytes
+- `data/raw/bse/2026-08-28/BhavCopy_BSE_CM_0_0_0_20260828_F_0000.CSV` · 72d68e00887ca301b172441e3b2e63026db411cdf0fe9408328305773572fb0e · 843249 bytes
+- `data/raw/bse/2026-08-31/BhavCopy_BSE_CM_0_0_0_20260831_F_0000.CSV` · cc2216eb81d6ff2f792a06e2ca118b460fe8c5279fd662e798d95fabfcf64f5b · 876193 bytes
+- `data/raw/bse/2026-09-01/BhavCopy_BSE_CM_0_0_0_20260901_F_0000.CSV` · 2411d0def02734ef7d8c305efb862549152e6bfecc6c7405893aab545e0e33bf · 857037 bytes
+- `data/raw/bse/2026-09-02/BhavCopy_BSE_CM_0_0_0_20260902_F_0000.CSV` · 33c79124f8158a24e73b0b1195aaf119e247ed7c48a928d2c4bebad3f7c5684c · 855862 bytes
+- `data/raw/bse/2026-09-03/BhavCopy_BSE_CM_0_0_0_20260903_F_0000.CSV` · deaa7014817e04ccbf4fe12a9ac14643febd047aae07456b5da9bf1480988827 · 851600 bytes
+- `data/raw/bse/2026-09-04/BhavCopy_BSE_CM_0_0_0_20260904_F_0000.CSV` · dee989ec09890b4f261e967bfaa578841cc206579c973afe464fa28ca3015575 · 862953 bytes
+- `data/raw/bse/2026-09-07/BhavCopy_BSE_CM_0_0_0_20260907_F_0000.CSV` · c3503a702d3e55730d42ac7ba273f57e5c85958dd0ae2cd8515896bf23cfd99f · 887096 bytes
+- `data/raw/bse/2026-09-08/BhavCopy_BSE_CM_0_0_0_20260908_F_0000.CSV` · f0e5adb2ae5714266edb223acdc8209e2acc98019b39b0df386efb44c0bb4188 · 864875 bytes
+- `data/raw/bse/2026-09-09/BhavCopy_BSE_CM_0_0_0_20260909_F_0000.CSV` · 0a5b2150857750980035895aeeb0b658bd61c67d0ad5e5ffe36cbed7cfea96c8 · 861764 bytes
+- `data/raw/bse/2026-09-10/BhavCopy_BSE_CM_0_0_0_20260910_F_0000.CSV` · 29f95fdd8032e20f83138f70f4db558b3afeb4a8d2ffcdec3d6e9b65454f83d2 · 843858 bytes
+- `data/raw/bse/2026-09-11/BhavCopy_BSE_CM_0_0_0_20260911_F_0000.CSV` · 1d584522d25c840e44ed990a19b510d7fdf36e30d45f92479ddd915a35b3adb9 · 857324 bytes
+- `data/raw/bse/2026-09-15/BhavCopy_BSE_CM_0_0_0_20260915_F_0000.CSV` · 37776bbb47176495e81292f086a19808decea1d4925a3048b7b8ed54abeb8a18 · 889222 bytes
+- `data/raw/bse/2026-09-16/BhavCopy_BSE_CM_0_0_0_20260916_F_0000.CSV` · f9ab760e50c66e4c429fdf45223f5cae680fe0caf3ed7872ddc9651f3f46dd21 · 858547 bytes
+- `data/raw/bse/2026-09-17/BhavCopy_BSE_CM_0_0_0_20260917_F_0000.CSV` · f54d37e46ab39d14b89d63bc9ef76a93131a8a1a1aa9cbcf352770360ab41299 · 849578 bytes
+- `data/raw/bse/2026-09-18/BhavCopy_BSE_CM_0_0_0_20260918_F_0000.CSV` · d38f8fd4e939f6e84fff7014cb5ab121c72b4aaba2bd790e3b31ebfce0b9d91d · 850429 bytes
+- `data/raw/bse/2026-09-21/BhavCopy_BSE_CM_0_0_0_20260921_F_0000.CSV` · 63b604c63178d83a454fc131c6523edb6d5b9a2ed8097fbaf3f748a5a7305f25 · 884578 bytes
+- `data/raw/bse/2026-09-22/BhavCopy_BSE_CM_0_0_0_20260922_F_0000.CSV` · e383ed6bffe3f75f13f2430e030d3d43ccbf0b2dbd0ef859901b122dc9668c20 · 860166 bytes
+- `data/raw/bse/2026-09-23/BhavCopy_BSE_CM_0_0_0_20260923_F_0000.CSV` · 778fbf3410228f3560cb0b3661ef268fb8fab06cc1a6cf8e2d3c14f3ff10debe · 866264 bytes
+- `data/raw/bse/2026-09-24/BhavCopy_BSE_CM_0_0_0_20260924_F_0000.CSV` · 1bb82443e1a55afd89d7c84daee355ce4341596f6b563a7f5af91b3e324117a7 · 855796 bytes
+- `data/raw/bse/2026-09-25/BhavCopy_BSE_CM_0_0_0_20260925_F_0000.CSV` · b34c2dbc11d66a02c278a76b84eb9c012e4ef662ca49408adb583f1e6ff283ff · 863156 bytes
+- `data/raw/bse/2026-09-28/BhavCopy_BSE_CM_0_0_0_20260928_F_0000.CSV` · 3bc426d5c07e66e109b65f40a6e49f423e5940340796de78fca5ce7696226105 · 887581 bytes
+- `data/raw/bse/2026-09-29/BhavCopy_BSE_CM_0_0_0_20260929_F_0000.CSV` · 0247a915b33d4e5a093b571a313d51616c3164be37f8e852e933f306239c66ae · 863668 bytes
+- `data/raw/bse/2026-09-30/BhavCopy_BSE_CM_0_0_0_20260930_F_0000.CSV` · e2b7cea2672aed05df3ce55f3c531a153cb2b5215e2b493b2735cd9be116acce · 868796 bytes
+- `data/raw/bse/2026-10-01/BhavCopy_BSE_CM_0_0_0_20261001_F_0000.CSV` · 4b31196430cbeb4cd7da07cfcb510aa152df0108f9c535620bfcf400cdab3eef · 884115 bytes
+- `data/raw/bse/2026-10-05/BhavCopy_BSE_CM_0_0_0_20261005_F_0000.CSV` · 8866b0fcc7e4e06256da002726abb14342f691a26a26f445f9119559b7f86303 · 904657 bytes
+- `data/raw/bse/2026-10-06/BhavCopy_BSE_CM_0_0_0_20261006_F_0000.CSV` · 9bc733313c3cd3fe7c355a94aeeee049350f82a8a8c993471ae4809e495e649b · 875953 bytes
+- `data/raw/bse/2026-10-07/BhavCopy_BSE_CM_0_0_0_20261007_F_0000.CSV` · 7ce027b77e479ef1295699b33326932dbaabdfa9c0e8c10b23fd6122fcbddf24 · 869615 bytes
+- `data/raw/bse/2026-10-08/BhavCopy_BSE_CM_0_0_0_20261008_F_0000.CSV` · 8b0fc6c92e06a85ed6062408a822182c8ae488e1cd6c5f2fdd59ce8507cc2643 · 881345 bytes
+- `data/raw/bse/2026-10-09/BhavCopy_BSE_CM_0_0_0_20261009_F_0000.CSV` · 417d7a1829d006e559ae045020f40a15c6819e92575152b6c6c02e3a4b465449 · 870954 bytes
+- `data/raw/bse/2026-10-12/BhavCopy_BSE_CM_0_0_0_20261012_F_0000.CSV` · 0d605e052f1869c7de40bf99373c70d7a76af789f8f23e713f47c32db2aea190 · 891990 bytes
+- `data/raw/bse/2026-10-13/BhavCopy_BSE_CM_0_0_0_20261013_F_0000.CSV` · a13d810b8de129c291b978e471abbdecf67b6cb629696658692d48f7e31d0f53 · 859926 bytes
+- `data/raw/bse/2026-10-14/BhavCopy_BSE_CM_0_0_0_20261014_F_0000.CSV` · 7fafdc1d518c657fdd3806395d7a14e9f412b631efa3cb5b0c99ddf78e8b83f1 · 861087 bytes
+- `data/raw/bse/2026-10-15/BhavCopy_BSE_CM_0_0_0_20261015_F_0000.CSV` · 8f0203c447c74c46947f5586fbdc21d07a459e06102ea0939a9630d851002283 · 863501 bytes
+- `data/raw/bse/2026-10-16/BhavCopy_BSE_CM_0_0_0_20261016_F_0000.CSV` · 670f78f81c07c392c80fec9256180fb1d70016f72561bd15565fb03cd6427d1d · 863914 bytes
+- `data/raw/bse/2026-10-19/BhavCopy_BSE_CM_0_0_0_20261019_F_0000.CSV` · dba963490d42e73d6a043b5760b684d560cd81e3b70d5e8f33c8f3736f51cc1f · 873937 bytes
+- `data/raw/bse/2026-10-21/BhavCopy_BSE_CM_0_0_0_20261021_F_0000.CSV` · 8cbc78fb9c2505adeb8cc8d377163973ce559078a786d50ff6d0451c795e666f · 875983 bytes
+- `data/raw/bse/2026-10-22/BhavCopy_BSE_CM_0_0_0_20261022_F_0000.CSV` · 53f522d1c848ee25a8fe7d3177dded051423023e8ba2c94e5aaf3038648b1af2 · 862609 bytes
+- `data/raw/bse/2026-10-23/BhavCopy_BSE_CM_0_0_0_20261023_F_0000.CSV` · dd808d4416b82752aa8802ce459fbabdde28144845ae518652e8100d80a64b48 · 881927 bytes
+- `data/raw/bse/2026-10-26/BhavCopy_BSE_CM_0_0_0_20261026_F_0000.CSV` · 57ff74b825ae6f14725bd8e3ced8ec51611033116d8e8a23e55dcbba0c1a2c7d · 882462 bytes
+- `data/raw/bse/2026-10-27/BhavCopy_BSE_CM_0_0_0_20261027_F_0000.CSV` · d60f7eaf036aa36a096b1867a2688489221f74364a09248fd8532359940d845d · 856277 bytes
+- `data/raw/bse/2026-10-28/BhavCopy_BSE_CM_0_0_0_20261028_F_0000.CSV` · e078c878eeacf4b622df68878a9fb38314a020b549e809acf8b2edc92340bb45 · 860144 bytes
+- `data/raw/bse/2026-10-29/BhavCopy_BSE_CM_0_0_0_20261029_F_0000.CSV` · 549a55622ccdbc9f4827e5b62f2e05266b366026c6aa710b392fbd37dc07276a · 862490 bytes
+- `data/raw/bse/2026-10-30/BhavCopy_BSE_CM_0_0_0_20261030_F_0000.CSV` · 20fa6a19603114450cccdec4d2777f5a4ae23094e1f88e99f21042a884a9372c · 855162 bytes
+- `data/raw/bse/2026-11-02/BhavCopy_BSE_CM_0_0_0_20261102_F_0000.CSV` · fc79c0603fb0513fb57cdcffba3b52ab54bd41813a5810c2abe3dc0999459f4b · 886486 bytes
+- `data/raw/bse/2026-11-03/BhavCopy_BSE_CM_0_0_0_20261103_F_0000.CSV` · 3767de98224ed5a90cb341f442ae4694cfc290c023c4e97c219c8d34c518e503 · 867835 bytes
+- `data/raw/bse/2026-11-04/BhavCopy_BSE_CM_0_0_0_20261104_F_0000.CSV` · 2fadb8b20f2d93785af06f2db61d7d6211321799e87b4b2aa09f45472e5ec6b6 · 862211 bytes
+- `data/raw/bse/2026-11-05/BhavCopy_BSE_CM_0_0_0_20261105_F_0000.CSV` · 08b0cf15042dc0f39d9dd146857e7d486567e03f95aee508c05f843766700252 · 872401 bytes
+- `data/raw/bse/2026-11-06/BhavCopy_BSE_CM_0_0_0_20261106_F_0000.CSV` · 84a6ff4e74d166ad97ca20b00ae795c6bc716e0bf2531bbab112007c35616e22 · 864638 bytes
+- `data/raw/bse/2026-11-09/BhavCopy_BSE_CM_0_0_0_20261109_F_0000.CSV` · 02ef5495999886e57d699956bc0fb844bd77a7bf49dd1221c2f73411d55ca496 · 871332 bytes
+- `data/raw/bse/2026-11-11/BhavCopy_BSE_CM_0_0_0_20261111_F_0000.CSV` · 9a54a2113ca8df29f08a2e0a39799c1af8c1a2711c34fc95c0f66448d8c13c17 · 896210 bytes
+- `data/raw/bse/2026-11-12/BhavCopy_BSE_CM_0_0_0_20261112_F_0000.CSV` · 708de34bc99edf0fb16bd5c63a6866b58c00f1c78eda17abd12e2f6fe35f18c7 · 888444 bytes
+- `data/raw/bse/2026-11-13/BhavCopy_BSE_CM_0_0_0_20261113_F_0000.CSV` · 3151fc64585f9071603ca55373017d60ad05a243e77ab62fc69df2d01ec8dda9 · 879273 bytes
+- `data/raw/bse/2026-11-16/BhavCopy_BSE_CM_0_0_0_20261116_F_0000.CSV` · 5378129cfeb4b2a8e854107120d98f388d3800ccc6384e44487e5d1ebc154b57 · 909890 bytes
+- `data/raw/bse/2026-11-17/BhavCopy_BSE_CM_0_0_0_20261117_F_0000.CSV` · 54cf233b0ddde4bafee941f0579f183d464a29b049de23aa6c86c73015555ae8 · 884909 bytes
+- `data/raw/bse/2026-11-18/BhavCopy_BSE_CM_0_0_0_20261118_F_0000.CSV` · 52e9f86da670739c6e8d0f770f0c8c00cb862b67fd6927695dbc8b6bac33d4b3 · 873004 bytes
+- `data/raw/bse/2026-11-19/BhavCopy_BSE_CM_0_0_0_20261119_F_0000.CSV` · 3940d331124bbef106b81a236b81505c0c98a0547b58e6158416d2c5b8c71005 · 870495 bytes
+- `data/raw/bse/2026-11-20/BhavCopy_BSE_CM_0_0_0_20261120_F_0000.CSV` · 4febbc43de5889c73ac7bc5195d2de71c3700e80e9b876d0c01d7b6dddae2aff · 872065 bytes
+- `data/raw/bse/2026-11-23/BhavCopy_BSE_CM_0_0_0_20261123_F_0000.CSV` · 91f39965091fd2469c4c681af15fc8f2915fa7710feb13bc90c9cee31fd00480 · 895999 bytes
+- `data/raw/bse/2026-11-25/BhavCopy_BSE_CM_0_0_0_20261125_F_0000.CSV` · 2f47aa7289543e605ca04c56bff04888fcd06aa9d79c0d6807a1e63e26ccbffa · 886651 bytes
+- `data/raw/bse/2026-11-26/BhavCopy_BSE_CM_0_0_0_20261126_F_0000.CSV` · 67b87cf7f56d26702c5b4164d3621baede6601eb66248910e5741825099ac14a · 875989 bytes
+- `data/raw/bse/2026-11-27/BhavCopy_BSE_CM_0_0_0_20261127_F_0000.CSV` · d265f908b0c21ae21efe61d1c26de2c55b46f4588566bf7fe8d32c5c868788f8 · 870326 bytes
+- `data/raw/bse/2026-11-30/BhavCopy_BSE_CM_0_0_0_20261130_F_0000.CSV` · 429987b11ce2ac065cdfe720cf104c9e3a2321b12e1dc6c5797ec24a03a011f9 · 898088 bytes
+- `data/raw/bse/2026-12-01/BhavCopy_BSE_CM_0_0_0_20261201_F_0000.CSV` · 92d053c146d4d5dcba85d90f682d3f258c23853a2e5ed47ac6fc158cc05f3a29 · 885232 bytes
+- `data/raw/bse/2026-12-02/BhavCopy_BSE_CM_0_0_0_20261202_F_0000.CSV` · fd3da76a26fd0f25381b14269619ff9cc284c1a0ac97660fb1380e24898684dd · 873498 bytes
+- `data/raw/bse/2026-12-03/BhavCopy_BSE_CM_0_0_0_20261203_F_0000.CSV` · a5d79a4d871cd2806cfe1f648b66462cbe88828c6796aff6bb35a5dfd5333d9f · 870952 bytes
+- `data/raw/bse/2026-12-04/BhavCopy_BSE_CM_0_0_0_20261204_F_0000.CSV` · 6e17b6478d9e3eaf28fa17b77691aac6bff3152757471d51c2423c6321cacf19 · 858448 bytes
+- `data/raw/bse/2026-12-07/BhavCopy_BSE_CM_0_0_0_20261207_F_0000.CSV` · e4e8128930b4a84a4d462cacc21c0a62562bda905a06fc566e5bbf67e80586ac · 896706 bytes
+- `data/raw/bse/2026-12-08/BhavCopy_BSE_CM_0_0_0_20261208_F_0000.CSV` · 7310a27000659f821fbbbb67bd5dbd781891c159b2dc9246d1e94880487b82fa · 877325 bytes
+- `data/raw/bse/2026-12-09/BhavCopy_BSE_CM_0_0_0_20261209_F_0000.CSV` · c423f01a276afb8ab167bd89e2d161972cbbcae521b1d4d6d717b6ba2c9cb281 · 870415 bytes
+- `data/raw/bse/2026-12-10/BhavCopy_BSE_CM_0_0_0_20261210_F_0000.CSV` · ea4f6b788a016f2e59d09bfc22b0a7440865673e0b0ad3a01d46cd6e6f07130d · 868368 bytes
+- `data/raw/bse/2026-12-11/BhavCopy_BSE_CM_0_0_0_20261211_F_0000.CSV` · 7b2596de49b5cbff8959520e3f2262bee116bc92b22beac625c69aa4a70793d4 · 869062 bytes
+- `data/raw/bse/2026-12-14/BhavCopy_BSE_CM_0_0_0_20261214_F_0000.CSV` · c768d7c4e6d6c04ac7a200d5e2fcec62d9f9a6f122ef71241f6e0acb8b5acca1 · 893115 bytes
+- `data/raw/bse/2026-12-15/BhavCopy_BSE_CM_0_0_0_20261215_F_0000.CSV` · ca9633183942e07fff5e31d54efc61fcc82f0c62a53f728a37993ff7a8da5db8 · 867827 bytes
+- `data/raw/bse/2026-12-16/BhavCopy_BSE_CM_0_0_0_20261216_F_0000.CSV` · c3bbe4e59795f2626e7b4f0b14f5446b716c9ee3215fea730f7d76f4d048b48c · 868435 bytes
+- `data/raw/bse/2026-12-17/BhavCopy_BSE_CM_0_0_0_20261217_F_0000.CSV` · b3d0771fe58f13b3af23d733620b91a1ca1dd3e37f73baad75c13fdea9b955d0 · 869776 bytes
+- `data/raw/bse/2026-12-18/BhavCopy_BSE_CM_0_0_0_20261218_F_0000.CSV` · 2476d9ee17de7ab47fcc23c3dc07fe17beaa636b7616c34b66a95b62cd72c377 · 875980 bytes

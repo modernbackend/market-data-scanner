@@ -1,0 +1,7 @@
+pandas>=2.0
+numpy>=1.24
+PyYAML>=6.0
+# Optional upgrades (not required for core pipeline):
+# requests>=2.31        # polite public-page fetch (stdlib urllib also works)
+# psycopg[binary]>=3.1  # PostgreSQL storage upgrade
+# gspread>=6.0          # Google Sheets storage upgrade (needs your credentials)

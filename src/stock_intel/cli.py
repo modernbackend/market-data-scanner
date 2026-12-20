@@ -1,0 +1,279 @@
+"""CLI: python -m stock_intel.cli <command>
+
+  sample            ingest bundled Fri 18 Dec 2026 sample, aggregate, rank,
+                    write reports/2026-12-21-premarket-draft.md + print top 20
+  ingest-export     --file export.csv --scanner SC05 --date 2026-12-21
+  ingest-paste      --file paste.txt --date 2026-12-21
+  report            --date YYYY-MM-DD [--results long.csv] [--levels levels.csv]
+  performance       prediction-vs-actual summary from logs/predictions.csv
+  instruments       build ISIN instrument master (V2 Phase 1; does not change
+                    live report universe): --nse EQUITY_L.csv [--bse file.csv]
+                    [--as-of YYYY-MM-DD] [--out master.csv] [--db master.db]
+  eod-ingest        ingest official exchange EOD bhavcopy file (V2 Phase 2,
+                    broker-independent; does not change live reports):
+                    --exchange NSE|BSE --file bhavcopy.csv[.zip]
+                    [--source-url URL] [--db data/market/market_data.db]
+                    [--raw-dir data/raw] [--master instrument_master.csv]
+  eod-coverage      verified stored-data coverage from the market DB
+  eod-record-failure record a blocked/failed official fetch (evidence log)
+  analytics-shadow  Phase 3 SHADOW_ONLY regime/sector/RS snapshot from
+                    stored EOD bars: --as-of YYYY-MM-DD
+                    [--db data/market/market_data.db]
+                    [--out reports/phase3/daily-market-intelligence.md]
+"""
+from __future__ import annotations
+import argparse, pathlib, sys
+import pandas as pd
+
+from . import aggregate as agg_mod, filters as filt, ingest, ranking, report as report_mod
+from .config import ROOT, load_profile, load_scanners, scanner_index, load_universe
+from .signals import make_signal
+from .risk import sizing_table
+from .tracking import performance_report, append_predictions
+from . import instruments as inst_mod
+from . import eod as eod_mod, market_store as mstore
+
+def _pipeline(results: pd.DataFrame, snapshots: dict | None = None):
+    profile, scanners = load_profile(), load_scanners()
+    agg = agg_mod.aggregate(results, scanner_index(scanners))
+    agg = filt.apply_filters(agg, profile, load_universe(profile), snapshots)
+    ranked = ranking.rank(agg, profile, snapshots)
+    return profile, scanners, ranked
+
+def _snapshots_from_levels(levels_csv: pathlib.Path) -> dict:
+    if not levels_csv.exists():
+        return {}
+    lv = pd.read_csv(levels_csv)
+    out = {}
+    for _, r in lv.iterrows():
+        out[r["symbol"]] = {"close": r["close"], "trend": "uptrend",
+                            "rsi14": r["rsi14"], "macd_hist": float("nan"),
+                            "rel_volume": float("nan"), "rs_vs_bench_pp": float("nan"),
+                            "avg_volume_20": float("nan"), "bars": 252}
+    return out
+
+def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile: dict):
+    """Build conditional swing signals for ranked symbols present in a levels
+    file (symbol, swing_entry_trigger, swing_sl, swing_t1, swing_t2, ...)."""
+    if not levels_csv.exists():
+        return [], {}
+    lv = pd.read_csv(levels_csv).set_index("symbol")
+    score = {r["symbol"]: r["total_score"] for _, r in ranked.iterrows()}
+    # Active-scanner overlap from this run's aggregation (excludes reserve/
+    # broken scanners); the levels file's historical overlap may include them.
+    overlap = {r["symbol"]: int(r["scanner_count"]) for _, r in ranked.iterrows()}
+    signals, quantities = [], {}
+    for sym in profile["permanent_watchlist"]:
+        if sym not in lv.index:
+            continue
+        r = lv.loc[sym]
+        extended = sym == "BSE"  # +9.21% Fri 18 Dec 2026; flagged in analysis
+        s = make_signal(sym, score.get(sym, 50), float(r["swing_entry_trigger"]),
+                        float(r["swing_sl"]), float(r["swing_t1"]), float(r["swing_t2"]),
+                        profile, setup="Swing", extended=extended,
+                        trigger=f"close above {float(r['swing_entry_trigger']):.2f} with volume; "
+                                "recheck gap at open",
+                        reason=f"Active-scanner overlap {overlap.get(sym, 0)}; RSI {r['rsi14']}; "
+                               f"Friday close {r['close']} ({r['day_chg_pct']:+.2f}%).")
+        signals.append(s)
+        quantities[sym] = sizing_table(float(r["swing_entry_trigger"]),
+                                       float(r["swing_sl"]), profile)[1]["quantity"]
+    return signals, quantities
+
+def cmd_sample(_args) -> int:
+    results = ingest.from_long_csv(ROOT / "data/sample/scanner_results_2026-12-18.csv")
+    levels = pathlib.Path.home() / "workspace/chartink-scanners/results/common_stock_levels.csv"
+    profile, scanners, ranked = _pipeline(results, _snapshots_from_levels(levels))
+    signals, quantities = _signals_from_levels(levels, ranked, profile)
+    ctx = {
+        "market_overview": ("_Draft from Friday 18 Dec 2026 close (see "
+                            "`docs/reports/selected-stocks-analysis-2026-12-20.md`): "
+                            "NIFTY 25,728.55 (+0.27% Fri, -0.75% week), BANK NIFTY 63,909.60 "
+                            "(+0.52%), VIX 13.39, FII ~+Rs4,126cr provisional. Monday GIFT NIFTY, "
+                            "gap and breadth pending — do not trade this draft as live._"),
+        "trend": {s: "uptrend (Fri close)" for s in profile["permanent_watchlist"]},
+        "quantities": quantities,
+        "verdict": ("_Draft verdict: conditional only. Best swing BANKBARODA, best intraday "
+                    "GROWW above trigger holding VWAP; avoid chasing BSE (+9.21% Fri). "
+                    "Confirm gap/triggers after 09:15 IST Mon 21 Dec; 09:32 recheck scheduled._"),
+    }
+    md = report_mod.generate_report("2026-12-21", ranked, profile["permanent_watchlist"],
+                                    scanners, signals, ctx, draft=True)
+    out = ROOT / "reports/2026-12-21-premarket-draft.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(md)
+    print(ranked.head(20)[["rank", "symbol", "scanner_count", "category_breadth",
+                           "total_score", "score_coverage_pct", "filter_flags"]]
+          .to_string(index=False))
+    print(f"\n{len(ranked)} unique symbols ranked; report -> {out}")
+    return 0
+
+def cmd_ingest(args) -> int:
+    if args.cmd == "ingest-export":
+        df = ingest.from_chartink_export(args.file, args.scanner, args.date)
+    else:
+        df = ingest.from_manual_paste(pathlib.Path(args.file).read_text(), args.date)
+    out = ROOT / f"data/results-{args.date}.csv"
+    df.to_csv(out, mode="a", header=not out.exists(), index=False)
+    print(f"ingested {len(df)} rows -> {out}")
+    return 0
+
+def cmd_report(args) -> int:
+    results = ingest.from_long_csv(args.results)
+    profile, scanners, ranked = _pipeline(results)
+    signals, quantities = ([], {})
+    if args.levels:
+        signals, quantities = _signals_from_levels(pathlib.Path(args.levels), ranked, profile)
+    md = report_mod.generate_report(args.date, ranked, profile["permanent_watchlist"],
+                                    scanners, signals, {"quantities": quantities},
+                                    draft=args.draft)
+    out = ROOT / f"reports/{args.date}-premarket.md"
+    out.write_text(md)
+    if signals:
+        append_predictions(ROOT / "logs/predictions.csv", [{
+            "run_date": args.date, "symbol": s.symbol, "classification": s.classification,
+            "direction": s.direction, "setup": s.setup, "entry": s.entry_zone,
+            "stop_loss": s.stop_loss, "target1": s.target1, "target2": s.target2,
+            "risk_reward": s.risk_reward, "confidence": s.confidence,
+            "setup_score": s.setup_score, "strategy": "scanner-consensus",
+        } for s in signals])
+    print(f"report -> {out} ({len(ranked)} symbols, {len(signals)} conditional setups)")
+    return 0
+
+def cmd_performance(_args) -> int:
+    import json
+    print(json.dumps(performance_report(ROOT / "logs/predictions.csv"), indent=2, default=str))
+    return 0
+
+def cmd_instruments(args) -> int:
+    import datetime as dt, json
+    as_of = dt.date.fromisoformat(args.as_of) if args.as_of else dt.date.today()
+    listings = []
+    if args.nse:
+        listings += inst_mod.parse_nse_equity(args.nse)
+    if args.bse:
+        listings += inst_mod.parse_bse_securities(args.bse)
+    if not listings:
+        print("no listings: pass --nse and/or --bse file"); return 2
+    master = inst_mod.build_master(listings, as_of=as_of)
+    out = pathlib.Path(args.out) if args.out else \
+        ROOT / f"data/instruments/instrument_master_{as_of.isoformat()}.csv"
+    inst_mod.export_master_csv(master, out)
+    summary = inst_mod.master_summary(master)
+    if args.db:
+        con = inst_mod.connect_instruments(pathlib.Path(args.db))
+        summary["snapshot"] = inst_mod.apply_snapshot(
+            con, listings, as_of, source=",".join(
+                x for x in ["NSE" if args.nse else "", "BSE" if args.bse else ""] if x))
+    print(json.dumps(summary, indent=2))
+    print(f"master -> {out}")
+    return 0
+
+def cmd_eod_ingest(args) -> int:
+    import datetime as dt, json
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    raw_dir = pathlib.Path(args.raw_dir) if args.raw_dir else ROOT / "data/raw"
+    con = mstore.connect_market(db)
+    provider_cls = {"NSE": eod_mod.NseEodProvider,
+                    "BSE": eod_mod.BseEodProvider}[args.exchange]
+    master_isins = None
+    if args.master:
+        master_isins = set(pd.read_csv(args.master, dtype=str)["isin"])
+    retrieved = (dt.datetime.fromisoformat(args.retrieved_at)
+                 if args.retrieved_at else None)
+    summary = provider_cls(con=con, raw_dir=raw_dir).ingest_eod_file(
+        args.file, source_url=args.source_url or "",
+        retrieved_at=retrieved, master_isins=master_isins)
+    print(json.dumps({k: v for k, v in summary.items()
+                      if not k.startswith("_")}, indent=2, default=str))
+    return 0
+
+def cmd_eod_coverage(args) -> int:
+    import json
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    con = mstore.connect_market(db)
+    print(json.dumps({"coverage": mstore.coverage(con),
+                      "runs": [dict(r) for r in con.execute(
+                          "SELECT exchange,dataset,status,rows_seen,"
+                          "rows_stored,rows_quarantined,detail,source_url "
+                          "FROM data_ingestion_runs ORDER BY started_at")]},
+                     indent=2, default=str))
+    return 0
+
+def cmd_eod_record_failure(args) -> int:
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    con = mstore.connect_market(db)
+    run_id = mstore.log_failed_run(
+        con, source=args.source, exchange=args.exchange,
+        dataset=args.dataset, detail=args.detail,
+        source_url=args.source_url or "", status=args.status)
+    print(f"recorded {args.status} run {run_id}")
+    return 0
+
+def cmd_analytics_shadow(args) -> int:
+    import datetime as dt, json
+    from .analytics import snapshot as snap_mod
+    as_of = dt.date.fromisoformat(args.as_of)
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    con = snap_mod.connect_analytics(db)
+    bars = snap_mod.load_bars(con, as_of=as_of, exchange="BSE", eligible_only=True)
+    snapshot = snap_mod.build_snapshot(as_of=as_of, bars=bars)
+    run_id = snap_mod.persist_snapshot(con, snapshot)
+    out = pathlib.Path(args.out) if args.out else \
+        ROOT / "reports/phase3/daily-market-intelligence.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(snap_mod.render_report(snapshot))
+    print(json.dumps({"run_id": run_id, "report": str(out),
+                      "regime": snapshot["regime"]["regime"],
+                      "confidence": snapshot["regime"]["confidence"],
+                      "coverage": snapshot["coverage"],
+                      "sector_status": snapshot["sector_rotation"]["status"],
+                      "rs_top5": [x["symbol"] for x in
+                                  snapshot["relative_strength"]["top30"][:5]]},
+                     indent=2, default=str))
+    return 0
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="stock_intel")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("sample")
+    for name in ("ingest-export", "ingest-paste"):
+        q = sub.add_parser(name)
+        q.add_argument("--file", required=True)
+        q.add_argument("--date", required=True)
+        if name == "ingest-export":
+            q.add_argument("--scanner", required=True)
+    q = sub.add_parser("report")
+    q.add_argument("--date", required=True)
+    q.add_argument("--results", required=True)
+    q.add_argument("--levels")
+    q.add_argument("--draft", action="store_true")
+    sub.add_parser("performance")
+    q = sub.add_parser("instruments")
+    q.add_argument("--nse"); q.add_argument("--bse")
+    q.add_argument("--as-of"); q.add_argument("--out"); q.add_argument("--db")
+    q = sub.add_parser("eod-ingest")
+    q.add_argument("--exchange", required=True, choices=["NSE", "BSE"])
+    q.add_argument("--file", required=True); q.add_argument("--source-url")
+    q.add_argument("--db"); q.add_argument("--raw-dir"); q.add_argument("--master")
+    q.add_argument("--retrieved-at")
+    q = sub.add_parser("eod-coverage"); q.add_argument("--db")
+    q = sub.add_parser("eod-record-failure")
+    q.add_argument("--exchange", required=True); q.add_argument("--source", required=True)
+    q.add_argument("--dataset", required=True); q.add_argument("--detail", required=True)
+    q.add_argument("--source-url"); q.add_argument("--db")
+    q.add_argument("--status", default="FAILED",
+                   choices=["FAILED", "BLOCKED", "PARTIAL"])
+    q = sub.add_parser("analytics-shadow")
+    q.add_argument("--as-of", required=True); q.add_argument("--db")
+    q.add_argument("--out")
+    args = p.parse_args(argv)
+    return {"sample": cmd_sample, "ingest-export": cmd_ingest,
+            "ingest-paste": cmd_ingest, "report": cmd_report,
+            "performance": cmd_performance, "instruments": cmd_instruments,
+            "eod-ingest": cmd_eod_ingest, "eod-coverage": cmd_eod_coverage,
+            "eod-record-failure": cmd_eod_record_failure,
+            "analytics-shadow": cmd_analytics_shadow}[args.cmd](args)
+
+if __name__ == "__main__":
+    sys.exit(main())

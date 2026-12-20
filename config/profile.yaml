@@ -1,0 +1,31 @@
+# the user — trading profile (stated 20 Dec 2026)
+market: Indian equities (NSE/BSE)
+universe: NIFTY 200
+styles: [intraday, swing]
+capital_inr: {min: 100000, default: 200000, max: 300000}
+execution: manual   # signals only — this system NEVER places orders
+risk_preference: moderate
+objective: capital preservation and consistent returns
+timezone: Asia/Kolkata
+report_time_ist: "08:30"   # weekday pre-market; cron scheduled separately
+permanent_watchlist: [GROWW, BSE, KALYANKJIL, BANKBARODA, MEESHO]
+risk:
+  risk_per_trade_pct: 0.75        # allowed range 0.5–1.0
+  max_single_position_pct: 25     # of capital, hard cap
+  max_simultaneous_positions: 5
+  min_risk_reward: 2.0            # below this -> WAIT/AVOID by default
+  round_trip_cost_pct: 0.12       # brokerage+taxes estimate, delivery-ish
+  slippage_pct_per_side: 0.03
+filters:
+  min_price_inr: 50
+  min_avg_daily_volume: 100000
+  min_history_bars: 60
+  universe_file: data/universe/nifty200.txt
+ranking_weights:                  # must sum to 100
+  consensus: 20
+  trend: 20
+  momentum: 15
+  relative_volume: 15
+  relative_strength: 10
+  fundamentals: 10
+  news: 10
