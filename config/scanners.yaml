@@ -1,0 +1,452 @@
+# Audited scanner set — merged 20 Dec 2026.
+# Audit summary: docs/scanner-audit-2026-12-20.md
+# Seed-10 exact conditions: chartink-scanners/scanner-conditions.md
+# Seed-10 backtest evidence: docs/reports/chartink-scanners-analysis.md
+#
+# Final active set = 20 enabled scanners:
+#   ema_trend 3, rsi_momentum 3, volume_breakout 3, price_breakout 3,
+#   swing 2, reversal_pullback 2, intraday_momentum 2, relative_strength 2.
+# Plus 2 retained-but-disabled records (history/evidence, never signals):
+#   SC02 broken, SC04 reserve (duplicate VWAP/EMA intraday methodology;
+#   intraday quota is 2). Total records = 22.
+#
+# Snapshot counts are the Fri 18 Dec 2026 session as seen at audit time
+# (20 Dec 2026, market closed). "loves" is Chartink popularity ONLY — it is
+# not performance evidence. No scanner page showed profitability backtest
+# statistics; pages show pass-count history only. Chartink has no public API
+# (premium realtime/alerts, ~Rs780/mo at audit time); manual CSV export from
+# the public page is the sanctioned ingestion route.
+#
+# Almost all audited additions scan the broad cash universe (ETFs/penny/
+# illiquid names included), so the NIFTY 200 + liquidity overlay in
+# filters.py/profile.yaml is essential and must run before ranking/signals.
+#
+# Schema: id, name, url, category, timeframe, segment, direction, enabled,
+#         signal_eligible, status, weight, loves, audit_date, snapshot_date,
+#         snapshot_result_count, conditions_summary, flags, notes,
+#         backtest_evidence
+# weight: consensus weight in aggregate.py (default 1.0; <1 = low weight).
+scanners:
+  - id: SC01
+    name: "5 MIN EMA ORB BREAKOUT"
+    url: "https://chartink.com/screener/emi-orb-breakout"
+    category: intraday_momentum
+    timeframe: "5m/15m intraday + daily volume"
+    segment: "nifty 200 + cash"
+    direction: bidirectional   # EMA5 above first-15m high OR below first-15m low
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null   # not recorded at audit; do not invent
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 29
+    conditions_summary: "EMA5 above first-15-minute high OR below first-15-minute low; daily volume > 1cr."
+    flags: ["bidirectional - resolve direction per stock before counting as bullish confluence"]
+    notes: "Direction must be resolved per stock before counting as bullish confluence."
+    backtest_evidence: "Intraday SL-only/EOD exit: +Rs46,787 (Jan-Jun 2026), +Rs1,00,234 (Sep-Dec 2026), full costs. Fixed 1R/2R targets lost. Only clear intraday paper-trade candidate; not proven."
+  - id: SC02
+    name: "Vwap & EMA for Intraday"
+    url: "https://chartink.com/screener/vwap-ema-for-intraday"
+    category: intraday_momentum
+    timeframe: "5m intraday"
+    segment: cash
+    direction: broken
+    enabled: false
+    signal_eligible: false
+    status: disabled_broken   # retained for history only
+    weight: 0.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 0
+    conditions_summary: "Requires same first-candle close both below and above VWAP (contradictory)."
+    flags: ["broken - can never match", "retained disabled/signal-ineligible for history"]
+    notes: "BROKEN: requires same first-candle close both below and above VWAP; can never match. Excluded from signals. SC04 is the working version."
+    backtest_evidence: "Excluded as published. Corrected variant behaved like SC04 (sign flip across windows)."
+  - id: SC03
+    name: "ema vwap intraday 5 min"
+    url: "https://chartink.com/screener/ema-vwap-intraday-5-min"
+    category: intraday_momentum
+    timeframe: "5m/15m intraday + daily EMA20>EMA50"
+    segment: "nifty 200"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 22
+    conditions_summary: "Above VWAP, green candle, daily and 15m EMA20>EMA50, volume surge, proximity caps."
+    flags: ["two disabled condition rows on page must be ignored"]
+    notes: "Two disabled condition rows on the page must be ignored."
+    backtest_evidence: "EOD exit +Rs24,414 / +Rs28,682 in the two 2026 windows, full costs. Secondary candidate."
+  - id: SC04
+    name: "VWAP & EMA Long trading strategy"
+    url: "https://chartink.com/screener/vwap-ema-long-trading-strategy"
+    category: intraday_momentum
+    timeframe: "5m intraday (first-candle VWAP reclaim)"
+    segment: "nifty 500"
+    direction: bullish
+    enabled: false
+    signal_eligible: false
+    status: reserve   # duplicate VWAP/EMA intraday methodology; intraday quota = 2 (SC01+SC03)
+    weight: 0.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 56
+    conditions_summary: "First candle opens below VWAP, closes above VWAP, VWAP crossed above EMA9 of highs."
+    flags: ["reserve/disabled - duplicate VWAP/EMA intraday methodology", "many simultaneous signals - selection rule dominates"]
+    notes: "Working version of SC02 idea. Kept as reserve (record + backtest evidence retained, not deleted); excluded from consensus/signals while intraday quota is filled by SC01+SC03. Historical sample data still contains its 56 Fri 18 Dec rows; aggregation now excludes them."
+    backtest_evidence: "EOD exit -Rs66,211 / +Rs55,289 (sign flip). Selection-dominated; not reliable alone."
+  - id: SC05
+    name: "Breakout-N200"
+    url: "https://chartink.com/screener/breakout-n200-2"
+    category: price_breakout
+    timeframe: daily
+    segment: "nifty 200"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 3
+    conditions_summary: "Near-52-week breakout with trend, RSI, volume, liquidity and price filters."
+    flags: ["very selective"]
+    notes: "Near-52w breakout with trend/RSI/volume/liquidity filters. Very selective (3 stocks Fri 18 Dec 2026)."
+    backtest_evidence: "Swing 2023-2026 +31.9% (imposed -7%/+14%/20d rules, delivery costs); underperformed Nifty 200 buy-hold +51.8%."
+  - id: SC06
+    name: "Nifty 200 Bullish Stocks"
+    url: "https://chartink.com/screener/nifty-200-bullish-stocks"
+    category: ema_trend
+    timeframe: daily
+    segment: "nifty 200"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 11
+    conditions_summary: "EMA9 >= EMA20 and RSI14 crossed above 60."
+    flags: ["EMA/trend slot in audited set (RSI is a confirming condition)"]
+    notes: "EMA9>=EMA20 and RSI14 crossed above 60. Categorised ema_trend in the audited 20 (was rsi_momentum in seed set)."
+    backtest_evidence: "Swing 2023-2026 +32.1%; underperformed Nifty 200 buy-hold."
+  - id: SC07
+    name: "Breakout Nifty 200 FnO"
+    url: "https://chartink.com/screener/breakout-nifty-200-fno"
+    category: price_breakout
+    timeframe: daily
+    segment: "cash (MISLABELLED - not Nifty 200/F&O)"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 134
+    conditions_summary: "Daily bullish 20-day-high proximity breakout over the cash segment."
+    flags: ["segment mismatch - cash despite title", "includes illiquid names/ETFs", "count moved 131 -> 134 between checks on 20 Dec"]
+    notes: "Segment mismatch: scans all cash incl. illiquid names/ETFs. Universe+liquidity filters MUST be applied before ranking."
+    backtest_evidence: "Swing 2023-2026 +4.4% (Nifty-500 proxy + liquidity filter); negative 2025-26. Weakest swing scanner."
+  - id: SC08
+    name: "NIFTY200 52 week breakout with volume"
+    url: "https://chartink.com/screener/nifty200-52-week-breakout-with-volume"
+    category: volume_breakout
+    timeframe: daily
+    segment: "nifty 200"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 3
+    conditions_summary: "True 52-week-high breakout, EMA alignment, >=3% up day, volume > 2x SMA20."
+    flags: ["very selective"]
+    notes: "True 52w-high breakout, >=3% up day, volume >2x SMA20. Very selective."
+    backtest_evidence: "Swing 2023-2026 +37.1%, CAGR 8.3%, max DD -10.2%, positive both halves. Best swing scanner; still below Nifty 200 buy-hold. Paper-trade candidate."
+  - id: SC09
+    name: "NSE200 RSI EMA 20 Bullish"
+    url: "https://chartink.com/screener/rsi-ema-20-bearish"
+    category: rsi_momentum
+    timeframe: daily
+    segment: "nifty 200"
+    direction: bullish   # despite 'bearish' slug - verified on page
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 19
+    conditions_summary: "RSI14 >= 50 and close crossed above EMA20."
+    flags: ["bullish despite bearish slug - verified"]
+    notes: "RSI14>=50 and close crossed above EMA20."
+    backtest_evidence: "Swing 2023-2026 +21.0%; negative 2025-26."
+  - id: SC10
+    name: "EMA+ST+RSI Combo (Bullish) Today"
+    url: "https://chartink.com/screener/ema-st-rsi-combo-bullish-today"
+    category: rsi_momentum
+    timeframe: daily
+    segment: "nifty 200"
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: null
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 0
+    conditions_summary: "EMA5 crossed above EMA20, RSI8 > 60, Supertrend(4,2) below open, price Rs40-500, volume and up-day filters."
+    flags: ["RSI slot in audited set (EMA/Supertrend are confirming conditions)", "matched 0 on snapshot date"]
+    notes: "EMA5 crossed above EMA20, RSI8>60, Supertrend(4,2) below open, price Rs40-500. Categorised rsi_momentum in the audited 20 (was ema_trend in seed set)."
+    backtest_evidence: "Swing 2023-2026 +24.0%; negative 2025-26. Matched 0 stocks Fri 18 Dec 2026."
+
+  # ---- Audited additions, 20 Dec 2026 (snapshot: Fri 18 Dec 2026 session) ----
+  # All segment=cash (broad universe) unless stated; NIFTY 200 + liquidity
+  # overlay is mandatory. loves = popularity only, never performance.
+  # No page showed profitability backtest stats (pass-count history only).
+  - id: SC11
+    name: "9 EMA crossover 21 EMA"
+    url: "https://chartink.com/screener/copy-10-ema-crossover-20-ema-6"
+    category: ema_trend
+    timeframe: "1h"
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 145
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 29
+    conditions_summary: "1h EMA9 crossed above EMA21, close > 100, volume > 100k."
+    flags: ["slug mismatch - slug says 10/20 EMA, title/conditions are 9/21", "intraday-bar crossover can repaint intra-bar; confirm on bar close", "broad cash universe - overlay required"]
+    notes: "Popularity (145 loves) is not performance evidence."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC12
+    name: "Stock Scanner Golden Crossover"
+    url: "https://chartink.com/screener/stock-scanner-golden-crossover"
+    category: ema_trend
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 41
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 4
+    conditions_summary: "SMA50 crossed above SMA200 (golden crossover)."
+    flags: ["no liquidity filter on page", "broad cash universe - overlay required", "slow/lagging signal by construction"]
+    notes: "Very selective on snapshot date (4 stocks)."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC13
+    name: "RSI Bullish Trend Stocks Breakout"
+    url: "https://chartink.com/screener/rsi-bullish-trend-stocks-breakout"
+    category: rsi_momentum
+    timeframe: "daily/weekly/monthly"
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 10
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 35
+    conditions_summary: "RSI >= 70 on daily, weekly and monthly timeframes."
+    flags: ["overbought by construction - extension/chase risk", "ETFs included", "broad cash universe - overlay required"]
+    notes: "Strength confirmation, not an entry trigger on its own; pair with pullback/extension gate."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC14
+    name: "Volume Breakout"
+    url: "https://chartink.com/screener/volume-breakout-23"
+    category: volume_breakout
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 85
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 49
+    conditions_summary: "Volume > 3x SMA21 of volume, plus additional volume/price conditions as transcribed at audit."
+    flags: ["no price-breakout condition - volume alone does not confirm direction", "broad cash universe - overlay required"]
+    notes: "Require price confirmation (close location / breakout) downstream before any setup."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC15
+    name: "Volume Shockers"
+    url: "https://chartink.com/screener/volume-shockers"
+    category: volume_breakout
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 680
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 65
+    conditions_summary: "Volume > 5x SMA20 of volume."
+    flags: ["penny/illiquid names included", "broad cash universe - overlay required", "volume shock can be distribution, not accumulation"]
+    notes: "680 loves = popularity only. Liquidity overlay is doing the real work here."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC16
+    name: "Short term breakouts"
+    url: "https://chartink.com/screener/short-term-breakouts"
+    category: price_breakout
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 5170
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 18
+    conditions_summary: "Max close of last 5 days > max close of 120 days as of 6 days ago x 1.05, volume > SMA5 volume, up day."
+    flags: ["no liquidity filter on page", "broad cash universe - overlay required"]
+    notes: "Most-loved scanner in the set (5,170 loves) - popularity, not profitability."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC17
+    name: "Swing trading between EMA 10 and 20"
+    url: "https://chartink.com/screener/swing-trading-btwn-ema-10-and-20"
+    category: swing
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 28
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 8
+    conditions_summary: "Close between EMA10 and EMA20 in an uptrend, volume > 500k."
+    flags: ["verify band logic on page before trusting - band direction/order matters", "broad cash universe - overlay required"]
+    notes: "Pullback-in-uptrend swing idea; selective on snapshot date (8 stocks)."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC18
+    name: "Swing Potential Breakouts (Cash)"
+    url: "https://chartink.com/screener/swing-potential-breakouts-cash"
+    category: swing
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 0
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 19
+    conditions_summary: "Within 5% of 200-day high with consolidation (pre-breakout)."
+    flags: ["pre-breakout - no breakout confirmation yet", "ETFs included", "broad cash universe - overlay required", "0 loves - no community validation"]
+    notes: "Watchlist builder, not a trigger; needs breakout + volume confirmation downstream."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC19
+    name: "Stocks in 3-day pullback in uptrend"
+    url: "https://chartink.com/screener/stocks-in-3-day-pullback-in-uptrend"
+    category: reversal_pullback
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 18
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 10
+    conditions_summary: "3-day pullback within an uptrend (10 condition rows as transcribed at audit)."
+    flags: ["verify all 10 condition rows on page before trusting", "broad cash universe - overlay required"]
+    notes: "Pullback-continuation methodology, distinct from breakout scanners."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC20
+    name: "Bullish reversal from low of Bollinger Band (daily)"
+    url: "https://chartink.com/screener/bullish-reversal-from-low-of-bollinger-band-daily-chart-1"
+    category: reversal_pullback
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: methodology_reference_low_weight
+    weight: 0.25
+    loves: 1
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 1
+    conditions_summary: "Bullish reversal from the lower Bollinger Band on the daily chart."
+    flags: ["weakest scanner in set - 1 love, 1 snapshot result (VENTIVE, illiquid)", "methodology-reference / low consensus weight (0.25) by design", "broad cash universe - overlay required"]
+    notes: "Kept enabled at low weight to preserve reversal/pullback category breadth (2) and the Bollinger-reversal methodology for future backtesting; its lone snapshot result fails the liquidity overlay. Demote to disabled if it stays this thin."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC21
+    name: "MM Trend Template"
+    url: "https://chartink.com/screener/mm-trend-template"
+    category: relative_strength
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 14
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 291
+    conditions_summary: "Minervini-style trend template plus SMA7/SMA65 >= 1.05."
+    flags: ["291 snapshot results - far too broad to rank raw; overlay + ranking must cut it down", "relative strength is not benchmark-relative (no index comparison)", "broad cash universe - overlay required"]
+    notes: "Trend-template breadth check, not a selective trigger."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."
+  - id: SC22
+    name: "RS Rating 80"
+    url: "https://chartink.com/screener/rs-rating-80-4"
+    category: relative_strength
+    timeframe: daily
+    segment: cash
+    direction: bullish
+    enabled: true
+    signal_eligible: true
+    status: active
+    weight: 1.0
+    loves: 0
+    audit_date: "2026-12-20"
+    snapshot_date: "2026-12-18"
+    snapshot_result_count: 141
+    conditions_summary: "Weighted momentum formula > 1.25; market cap 500-10000 (excludes large caps)."
+    flags: ["title overstates - formula is weighted momentum, not a true RS rating", "market-cap band excludes large caps, so it cannot confirm NIFTY 200 leaders", "141 snapshot results - broad", "0 loves - no community validation"]
+    notes: "Use as mid/small-cap momentum breadth only; do not read as IBD-style RS."
+    backtest_evidence: "None independently verifiable; page shows pass-count history only."

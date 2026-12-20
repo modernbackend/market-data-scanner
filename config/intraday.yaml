@@ -1,0 +1,60 @@
+# Intraday live-market analysis — configurable.
+# Ask Muse in chat to change any value; interval_minutes changes also
+# update the scheduler. Other values are read fresh on every run.
+enabled: true
+interval_minutes: 5
+timezone: Asia/Kolkata
+market_days: [Mon, Tue, Wed, Thu, Fri]   # NSE holidays skipped at runtime
+market_open: "09:15"
+market_close: "15:30"
+first_check_after_open_minutes: 5        # first tick ~09:20, after first 5-min candle
+
+scope: market_wide   # full market analysis, NOT only the watchlist/common stocks
+market_analysis:
+  indices: [NIFTY_50, BANK_NIFTY, NIFTY_MIDCAP_100, NIFTY_SMALLCAP_100, INDIA_VIX]
+  breadth: true                 # advance/decline, % above VWAP/EMA where data allows
+  sectors: true                 # sector leaders/laggards, rotation vs previous tick/day
+  top_movers: 10                # gainers/losers + volume shockers, NIFTY 200 filtered
+  scanner_refresh:
+    intraday_scanners_every_tick: true    # SC01/SC03-style intraday scans
+    full_20_scanner_consensus: every_30_min  # heavier; configurable: every_tick | every_15_min | every_30_min | hourly
+    new_entrants_alert: true    # stocks newly entering consensus/top ranks
+  regime_classification: true   # strongly/moderately bullish, sideways, bearish + change alerts
+  global_cues_on_change: true   # GIFT NIFTY/USDINR/crude/gold only if materially moved
+
+watchlist:  # always included inside the market analysis, never the only scope
+  permanent: [GROWW, BSE, KALYANKJIL, BANKBARODA, MEESHO]
+  include_top_consensus_from_premarket: true
+  max_tracked_symbols: 25
+
+delivery:
+  mode: digest_15_min           # the user chose 15-min digest 20 Dec 2026; configurable:
+                                # pulse_every_tick | material_change_only | digest_15_min | digest_30_min
+  pulse_max_lines: 12
+  event_alerts_immediate: true  # trigger/SL/target/VWAP/ORB events ride with the pulse
+
+alerts:
+  events:
+    - regime_change
+    - breadth_flip
+    - sector_rotation
+    - new_consensus_entrant
+    - entry_trigger_crossed
+    - stop_loss_breached
+    - target1_reached
+    - target2_reached
+    - vwap_reclaim
+    - vwap_loss
+    - opening_range_breakout
+    - opening_range_breakdown
+    - volume_spike
+    - extended_do_not_chase
+  cooldown_minutes_per_symbol_event: 30
+  include_quantity_at_risk: true
+
+data:
+  label_delay: true             # free Chartink ~5 min delayed; never tick-realtime claims
+  respect_rate_limits: true
+  no_login_automation: true
+
+execution: manual_only

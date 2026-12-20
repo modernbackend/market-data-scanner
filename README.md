@@ -1,2 +1,299 @@
-# market-data-scanner
-market-data-scanner
+# Indian Stock Intelligence & Signal System
+
+Data-driven stock discovery + conditional signal generation for the user:
+NSE/BSE, NIFTY 200 universe, intraday + swing, ₹1–3 lakh capital, **manual
+execution only — this system never places orders**, moderate risk, capital
+preservation first. Permanent watchlist (always reported): **GROWW, BSE,
+KALYANKJIL, BANKBARODA, MEESHO**. Weekday 08:30 IST pre-market report
+(scheduled separately via Muse; see Deployment).
+
+Educational research tooling, not personalised investment advice. Scanner
+frequency does not guarantee profitability; every setup must survive the
+prediction-vs-actual log and out-of-sample backtests before being trusted.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Chartink public scanners<br/>CSV export / manual paste / polite public fetch] --> B[ingest.py<br/>normalise + dedup]
+    C[Market data<br/>broker API / NSE-BSE published / cached OHLCV] --> D[indicators.py<br/>EMA RSI MACD VWAP ATR pivots RS]
+    E[Research step<br/>fundamentals + dated news, human/Muse] --> F[ranking.py<br/>consensus20 trend20 momentum15<br/>relvol15 RS10 fund10 news10]
+    B --> G[aggregate.py<br/>frequency + category breadth]
+    G --> H[filters.py<br/>universe / liquidity / history]
+    H --> F
+    D --> F
+    F --> I[signals.py<br/>conditional entry/trigger/SL/T1/T2<br/>R:R gate, WAIT/AVOID allowed]
+    I --> J[risk.py<br/>0.5–1% risk sizing, exposure cap]
+    J --> K[report.py<br/>Sections A–H markdown]
+    I --> L[tracking.py<br/>prediction-vs-actual log<br/>30/60/90-day reviews]
+    M[backtest.py<br/>PIT universe, no lookahead,<br/>costs, IS/OOS, regimes] --> F
+    K --> N[Delivery: Muse chat / email / Telegram<br/>manual execution by the user]
+```
+
+ASCII version:
+
+```
+Chartink exports/paste ─> ingest ─> aggregate ─> filters ─┐
+OHLCV data ─────────────> indicators ─────────────────────┼─> ranking ─> signals ─> risk ─> report A–H
+Fundamentals/news (research step, sourced) ───────────────┘        │
+                                              prediction log <─────┘   backtest ─> evidence weights
+```
+
+## Quick start
+
+```bash
+cd stock-intelligence
+python3 -m pip install -r requirements.txt   # pandas, numpy, PyYAML
+export PYTHONPATH=src
+
+python3 -m stock_intel.cli sample            # Fri 18 Dec 2026 sample (SC04 reserve excluded)
+python3 tests/test_smoke.py                  # smoke tests
+python3 -m stock_intel.cli performance       # prediction-vs-actual summary
+```
+
+Daily flow (manual/scheduled):
+
+```bash
+# 1. Export each scanner's CSV from its public Chartink page (Copy/CSV button),
+#    or paste symbol lists into a text file:  SC01: SYM1, SYM2, ...
+python3 -m stock_intel.cli ingest-export --file SC05.csv --scanner SC05 --date 2026-12-22
+python3 -m stock_intel.cli ingest-paste  --file paste.txt --date 2026-12-22
+# 2. Generate the report (levels file optional; signals logged automatically)
+python3 -m stock_intel.cli report --date 2026-12-22 \
+    --results data/results-2026-12-22.csv --levels path/to/levels.csv
+```
+
+## Configuration — scanners (audited set, 20 Dec 2026)
+
+Everything scanner-related lives in **one file**: `config/scanners.yaml`.
+Append an entry (unique id, exact URL, category, timeframe, segment,
+direction, enabled, signal_eligible, status, weight, loves, audit/snapshot
+dates, snapshot count, conditions summary, flags, notes, backtest_evidence)
+and it joins aggregation/ranking/reporting with no code change. Profile,
+weights, risk and filters live in `config/profile.yaml`. Never invent URLs
+or performance; only add scanners actually opened and transcribed.
+
+**Active set = 20 enabled scanners** (audit: `docs/scanner-audit-2026-12-20.md`,
+snapshot session Fri 18 Dec 2026): EMA/trend 3 (SC06, SC11, SC12),
+RSI/momentum 3 (SC09, SC10, SC13), volume breakout 3 (SC08, SC14, SC15),
+price breakout 3 (SC05, SC07, SC16), swing 2 (SC17, SC18),
+reversal/pullback 2 (SC19, SC20), intraday momentum 2 (SC01, SC03),
+relative strength 2 (SC21, SC22).
+
+Retained but **disabled** (history/evidence, never signals): **SC02 broken**
+(same close must be both below and above VWAP) and **SC04 reserve**
+(duplicate VWAP/EMA intraday methodology; intraday quota is 2). **SC20**
+(Bollinger reversal, 1 love, 1 illiquid snapshot result) is the weakest
+active scanner — enabled only as a methodology reference at low consensus
+weight 0.25. Other standing flags: SC01 bidirectional (resolve direction
+per stock), SC07/SC11–SC22 mostly broad cash segment despite names
+(universe/liquidity overlay essential), SC09 bullish despite its slug,
+SC13 overbought by construction, SC21 far too broad raw (291 snapshot
+results), SC22's "RS Rating" is weighted momentum excluding large caps.
+"Loves" counts in config are popularity only, never performance evidence;
+no scanner page showed profitability backtest statistics (pass-count
+history only). Seed-10 exact conditions:
+`chartink-scanners/scanner-conditions.md`; seed-10 backtests:
+`docs/reports/chartink-scanners-analysis.md`.
+
+## Data sources — honest reality
+
+| Source | What you get | Access reality |
+|---|---|---|
+| **Chartink** | Public scanner pages, Copy/CSV/Excel export, ~5-min delayed free data | **No public API was found at audit (20 Dec 2026).** Premium adds realtime data/alerts (~₹780/mo then). No login automation, no credential use, no bypassing access controls. Optional polite public-page fetch exists in `ingest.py` (slow, unauthenticated, fails loudly, stops on 403/429) — **manual CSV export from the public page is the sanctioned, reliable path.** Saving scans/alerts/realtime needs a Chartink account/premium (the user's decision, not automated here). |
+| **Broker / market-data APIs** (optional upgrade) | Intraday + historical OHLCV, quotes | e.g. Upstox, Zerodha Kite Connect, Dhan, Fyers — each needs the user's own account, API keys via secure vault, and their rate limits respected (stop provider scope on 429). Not required for the core pipeline; cached daily data already powers indicators/backtests. |
+| **NSE/BSE published data** | Bhavcopy EOD, delivery %, corporate announcements, FII/DII, holiday calendar | Public downloads; formats/URLs change and direct CSVs sometimes 403 — treat fetch failures as reportable gaps, never fabricate. Delivery % currently comes from secondary NSE-EOD reproductions; verify against NSE bhavcopy before relying on it. |
+| **News / fundamentals** | Results, shareholding, catalysts | Research step with dated, linked sources (exchange filings first, then reputable financial press). No scraping behind paywalls/logins. Fundamentals/news scores are inputs to `ranking.py`, supplied by that step — the code never invents them. |
+
+Known data gaps: delivery % reliability, pledge % reconciliation for some
+names, Q3 results dates, GIFT NIFTY on weekends, short listing history for
+GROWW/MEESHO (EMA200 thin), NSE holiday calendar must be checked each run
+(holiday → market-closed note + next-session context).
+
+## How ranking avoids fooling itself
+
+- **Category breadth > raw count**: five near-identical RSI scanners
+  agreeing is weaker than three independent methods agreeing. Per-scanner
+  consensus `weight` is honoured too (SC20 counts 0.25, not 1).
+- **Universe/liquidity overlay is a hard gate**: almost all audited
+  scanners scan broad cash (ETFs/penny/illiquid included), so
+  `filters.py` flags outside-NIFTY-200, sub-₹50, sub-100k-volume and
+  thin-history names, and ranking places every tradable row above every
+  non-tradable row (flagged rows stay visible, never silently dropped).
+  Missing verification data is a printed warning, not a silent pass.
+- **Coverage is printed**: missing components score neutral 50 and the row
+  shows what % of weight was actually observed.
+- **R:R gate**: below 1:2 to Target 1 → WAIT, unless a validated strategy
+  justification is passed explicitly and recorded.
+- **Extension gate**: stocks that already ran (e.g. BSE +9.21% on
+  18 Dec 2026) get WAIT/pullback zones, not chase entries.
+- **Backtests**: next-bar entry, stop-before-target same-bar, full costs +
+  slippage, point-in-time universe hook, in/out-of-sample and regime
+  splits. Current-membership universes are flagged survivorship-biased.
+- **Prediction log**: every emitted signal is logged before its outcome;
+  win rate, profit factor, expectancy, drawdown by strategy/scanner/regime;
+  formal reviews at 30/60/90 trading days.
+
+## Storage
+
+Default: CSV (`data/`, `logs/predictions.csv`) + SQLite via
+`storage.py` (scanner_results, daily_ranking, signals, outcomes) — zero
+credentials. Upgrade paths, same table shapes: Google Sheets (gspread +
+service account you own) or PostgreSQL (psycopg). Neither is required.
+
+## Deployment
+
+**Primary orchestrator: Muse scheduled report** — a weekday 08:30 IST
+Asia/Kolkata job (already scheduled separately; this repo does not create
+schedules) that: checks NSE holidays, ingests scanner exports, runs this
+pipeline, does the sourced market/fundamental/news research, fills report
+Sections A–H, logs predictions, and delivers in chat. A 09:32 IST recheck
+validates gap/triggers after the open (VWAP/opening-range do not exist
+pre-market and are never fabricated).
+
+Alternatives:
+- **Local cron/systemd**: `30 8 * * 1-5 cd stock-intelligence && PYTHONPATH=src python3 -m stock_intel.cli report --date $(date +\%F) --results data/results-$(date +\%F).csv` — still needs exports + research inputs prepared.
+- **n8n-equivalent**: see `docs/n8n-workflow.md` for the node-by-node
+  workflow (schedule → fetch/export reminder → aggregate → indicators →
+  AI research → report → notify). Any scheduler works; the Python package
+  is the engine.
+
+## Error handling & monitoring
+
+- Ingestion failures (missing columns, blocked page, 403/429) raise with a
+  plain-language cause; the report states the gap instead of guessing.
+- Rate limits: stop that provider for the run, preserve partial progress,
+  report — never evade with retries/IP rotation.
+- `logs/predictions.csv` + `performance` command = audit trail; review
+  scanner/strategy evidence at 30/60/90 trading days and demote losers in
+  `config/scanners.yaml` (`signal_eligible: false`) rather than deleting
+  history.
+- Tests: `python3 tests/test_smoke.py` (audited-config shape/category
+  quotas, broken/reserve exclusion, low-weight aggregation, liquidity
+  overlay, sample pipeline: raw 277-row/202-symbol Friday file aggregates
+  to 177 symbols under the merged config because reserve SC04's 56 rows no
+  longer contribute; BSE/GROWW tie on top at 5 scanners / 4 categories).
+
+## Project structure
+
+```
+config/            profile.yaml, scanners.yaml (audited 20 active + SC02/SC04 disabled)
+src/stock_intel/   config, ingest, aggregate, filters, indicators, ranking,
+                   signals, risk, report, tracking, backtest, storage, cli
+data/sample/       Fri 18 Dec 2026 scanner results (277 rows, 202 symbols)
+data/universe/     nifty200.txt
+reports/           generated pre-market reports (draft labelled)
+logs/              predictions.csv (created on first report with signals)
+tests/             smoke tests
+docs/              scanner-audit-2026-12-20.md, n8n workflow description
+```
+
+## Limitations
+
+- No live prices pre-market; Monday gaps can invalidate Friday levels.
+- Chartink free data is delayed; intraday scanners need post-open rechecks.
+- Fundamentals/news scoring depends on the research step's sourcing quality.
+- Backtest evidence so far: SC01 (intraday, EOD exit) and SC08 (swing) are
+  paper-trade candidates only; nothing is proven profitable after costs,
+  and swing scanners underperformed Nifty 200 buy-and-hold 2023–2026.
+  Audited additions SC11–SC22 have no independently verifiable backtest
+  evidence yet (pass-count history only) — they contribute consensus
+  breadth, not proven edge, until backtested in-house.
+- Position sizing assumes liquidity at the stop; gap-through-stop risk is
+  real and is why risk per trade is capped at 0.5–1%.
+
+## V2 Phase 1 — instrument master (20 Dec 2026, not yet live-integrated)
+
+`src/stock_intel/instruments.py`: ISIN-canonical instrument master.
+NSE `EQUITY_L.csv` and BSE security-master/bhavcopy-style CSVs parse into
+listings; same-ISIN NSE+BSE rows merge into one instrument with both
+exchange symbols/codes; missing ISINs are flagged, never invented;
+same-symbol/different-ISIN collisions are flagged and excluded from
+tradable. Eligibility flags separate the **broad discovery universe**
+(all listed, incl. SME/trade-to-trade/ETF/suspended) from the **narrow
+tradable universe** (configurable gates; defaults exclude SME, T2T
+(BE/BZ, BSE T/XT/Z), ETFs, suspended, and <252 calendar days since
+listing). SQLite effective-date history (`instrument_listings`
+valid_from/valid_to) detects symbol changes and delistings without
+deleting rows. **Live reports still use the NIFTY 200 overlay** — the
+master changes nothing in ranking, risk gates, report sections or
+schedules until shadow-mode validation and approval (audit conflict #2).
+
+```bash
+PYTHONPATH=src python3 -m stock_intel.cli instruments \
+  --nse data/instruments/raw/EQUITY_L_2026-12-20.csv \
+  [--bse path/to/bse_security_list.csv] --as-of 2026-12-20 \
+  --out data/instruments/instrument_master_2026-12-20.csv \
+  --db data/instruments/instrument_master.db
+PYTHONPATH=src python3 tests/test_instruments.py   # 10 tests, no pytest needed
+```
+
+Seed snapshot 20 Dec 2026 (official NSE file, one polite fetch):
+2,658 instruments, all with ISIN; discovery 2,658; tradable 2,090
+(211 trade-to-trade and 397 under the 252-day history gate excluded,
+40 both). EQUITY_L is main-board only (EQ 2,447 / BE 178 / BZ 33) —
+NSE SME and ETFs are published separately, hence 0 in this seed.
+BSE: no verified clean official public master file, so download the
+security list/bhavcopy CSV manually from bseindia.com and pass `--bse`;
+header aliases (SC_CODE/SC_NAME/SC_GROUP/ISIN_CODE etc.) are handled.
+Status register: `docs/implementation-status-register.md`;
+baseline: `baseline/2026-12-20/`.
+
+## V2 Phase 2 — data foundation (21 Dec 2026, broker-independent, not live-integrated)
+
+`market_data.py` (provider-neutral interfaces + provenance/status:
+VERIFIED/SECONDARY/UNVERIFIED/STALE/UNAVAILABLE/DISCREPANCY),
+`eod.py` (NSE/BSE UDiFF + legacy bhavcopy parsers, normalisation to the
+ISIN master, quarantine, missing-bar calendar, cross-exchange
+reconciliation), `market_store.py` (SQLite: source_observations,
+ohlcv_bars, corporate_actions, data_ingestion_runs,
+data_quality_events, exchange_files, provider_capabilities; idempotent,
+raw files retained never overwritten). **Broker selection deferred:**
+interface + disconnected/mock providers only — no connection,
+credentials or order endpoints (`docs/adr-broker-selection-deferred.md`,
+`docs/broker-capability-matrix.md`, `docs/broker-adapter-design.md`).
+
+Real seed: official BSE UDiFF bhavcopy Fri 18 Dec 2026 — 5,126 bars,
+0 quarantined, 2,473 ISINs match the Phase 1 NSE master; raw file in
+`data/raw/bse/2026-12-18/`, DB `data/market/market_data.db`
+(gitignored, regenerable). NSE official bhavcopy fetch returned
+HTTP 403 (single polite request, provider stopped, BLOCKED run
+logged): NSE EOD is **MANUAL_REQUIRED** — download the bhavcopy
+CSV/ZIP manually and ingest it. Coverage honesty:
+`docs/data-coverage-phase2.md`. Live reports/ranking/risk/schedules
+unchanged.
+
+```bash
+PYTHONPATH=src python3 -m stock_intel.cli eod-ingest --exchange BSE \
+  --file data/raw/bse/2026-12-18/BhavCopy_BSE_CM_0_0_0_20261218_F_0000.CSV \
+  --master data/instruments/instrument_master_2026-12-20.csv
+PYTHONPATH=src python3 -m stock_intel.cli eod-coverage
+PYTHONPATH=src python3 tests/test_phase2_data.py   # 11 tests, no pytest
+```
+
+## V2 Phase 3 — analytics engines, shadow mode (21 Dec 2026)
+
+`src/stock_intel/analytics/` (SHADOW_ONLY; feeds no live report,
+signal or schedule): market regime engine (BULLISH / BEARISH /
+SIDEWAYS / HIGH_VOLATILITY_STRESS with derived confidence and
+coverage disclosure), sector rotation engine (configurable weights;
+real output **UNAVAILABLE** until sector index history is ingested —
+rankings are never fabricated), relative-strength engine
+(RS = stock − benchmark, pp) and a unified daily snapshot rendered to
+`reports/phase3/daily-market-intelligence.md`.
+
+Data reality: BSE official UDiFF bhavcopy history backfilled into the
+Phase 2 SQLite store (see `docs/reports/phase3-historical-data-backfill.md`
+for exact coverage/hashes); NSE bhavcopy and index files returned
+HTTP 403 and remain MANUAL_REQUIRED/UNAVAILABLE. The RS/regime
+benchmark is therefore an explicitly labelled BSE A/B-group
+equal-weight proxy (unadjusted, winsorised) — never called NIFTY.
+Prices are UNADJUSTED (corporate actions not yet ingested).
+
+```bash
+PYTHONPATH=src python3 -m stock_intel.cli analytics-shadow --as-of 2026-12-18
+PYTHONPATH=src python3 tests/test_phase3_analytics.py   # 8 tests, no pytest
+```
+
+Complete project report: `docs/reports/META-MUSE-V2-COMPLETE-PROJECT-REPORT.md`;
+Phase 3 delivery: `docs/reports/META-MUSE-PHASE3-DELIVERY-REPORT.md`.
