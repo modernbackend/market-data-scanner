@@ -10,7 +10,7 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 |---|---|---|
 | Scanner ingestion (Chartink CSV/paste) | TESTED | V1 `ingest.py`; sample pipeline test. Live via 08:30 report research step. |
 | Scanner consensus / category breadth | TESTED | V1 `aggregate.py`; 20 active scanners, SC02 disabled, SC04 reserve, SC20 @0.25. |
-| NIFTY 200 overlay + liquidity filters | TESTED | V1 `filters.py`; tradable-above-non-tradable gate tested. |
+| Broad discovery + uniform eligibility gates; NIFTY 200 overlay only | TESTED, merged PR #2 (main 2e251f6) | `filters.py`; membership never gates tradability or ranking; overlay metrics separate; F&O separate. |
 | Technical indicators (EMA/RSI/MACD/VWAP/ATR/pivots/RS) | TESTED | V1 `indicators.py`. |
 | Ranking (single score, coverage disclosure) | TESTED | V1 `ranking.py`. Weights frozen at baseline; V2 swing/intraday split is SPECIFIED only. |
 | Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. 1.5R T1 vs 2R gate conflict OPEN — unchanged. |
@@ -59,3 +59,19 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
   snapshot), BSE history backfill, BSE listings merged into master.
   Sector real output UNAVAILABLE (no index history); benchmark is a
   labelled BSE equal-weight proxy. Live behaviour/schedules unchanged.
+
+## Phase 3.1 additions (21 Dec 2026)
+| Component | Status | Evidence |
+|---|---|---|
+| Data reconciliation | TESTED | phase3.1-data-reconciliation.md, SQL reproduced |
+| Corporate-action framework + discontinuity detector | TESTED | test_phase31_modules, test_phase31_ca_discontinuities 5/5; CA data UNAVAILABLE |
+| Benchmark validation | TESTED (proxy) / BLOCKED (official) | phase3.1-benchmark-validation.md |
+| RS calibration v2.0-candidate | TESTED, shadow-parallel; v1.0 default | test_phase31_rs 9/9 |
+| Leader classification v2.0-candidate | TESTED, candidate only | phase3.1-leader-validation.md |
+| Sector rotation real output | UNAVAILABLE | phase3.1-sector-readiness.md |
+| Scanner/entry/exit/Time Machine/risk/sizer | IMPLEMENTED+TESTED, SHADOW | test_phase31_modules 15/15 |
+| News/alerts/fundamentals | IMPLEMENTED+TESTED (thin, filings-first) | test_phase31_modules |
+| Day Trader broker/Pelosi | EXCLUDED/DEFERRED | assessment doc |
+| Broker integration | BLOCKED/DEFERRED | ADR |
+| Watchlist governance fix | SUPERSEDED, historical (3ff0516) | Replaced by dynamic-universe governance; retained as history. |
+| Dynamic-universe governance (no hardcoded symbols) | TESTED, merged PR #2 (main 2e251f6) | test_dynamic_universe_governance 21/21; supersedes monitoring coverage; Section E warnings; audit PASS |
