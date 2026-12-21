@@ -108,10 +108,37 @@ def test_indicators_and_sizing():
 
 def test_signal_rr_gate():
     profile = load_profile()
-    bad = make_signal("X", 90, 100, 95, 105, 110, profile)   # R:R 1.0
+    bad = make_signal("X", 90, 100, 95, 105, 110, profile)   # T1 1.0R
     assert bad.classification == "WAIT"
     good = make_signal("X", 90, 100, 95, 112, 120, profile, confirmed=True)
     assert good.classification == "STRONG BUY SETUP"
+
+def test_signal_rr_gate_t1_1_5_t2_2():
+    # Decided 21 Dec 2026: pass iff T1 >= 1.5R AND T2 >= 2.0R.
+    profile = load_profile()
+    assert profile["risk"]["target1_min_r"] == 1.5
+    assert profile["risk"]["target2_min_r"] == 2.0
+    # Long pass: entry 100, SL 95 (risk 5), T1 107.5 = 1.5R, T2 112.5 = 2.5R
+    ok = make_signal("X", 90, 100, 95, 107.5, 112.5, profile, confirmed=True)
+    assert ok.target1_r == 1.5 and ok.target2_r == 2.5
+    assert ok.classification == "STRONG BUY SETUP", ok.notes
+    # T2 short: 1.5R / 1.9R -> WAIT
+    t2short = make_signal("X", 90, 100, 95, 107.5, 109.5, profile, confirmed=True)
+    assert t2short.classification == "WAIT" and "T2 1.9R" in t2short.notes[0]
+    # T1 short: 1.4R / 3.0R -> WAIT
+    t1short = make_signal("X", 90, 100, 95, 107, 115, profile, confirmed=True)
+    assert t1short.classification == "WAIT" and "T1 1.4R" in t1short.notes[0]
+    # Missing T2 -> WAIT
+    not2 = make_signal("X", 90, 100, 95, 107.5, None, profile, confirmed=True)
+    assert not2.classification == "WAIT" and not2.target2_r is None
+    # Short-side mirror: entry 100, SL 105, T1 92.5 = 1.5R, T2 87.5 = 2.5R
+    short_ok = make_signal("X", 90, 100, 105, 92.5, 87.5, profile,
+                           direction="Bearish", confirmed=True)
+    assert short_ok.target1_r == 1.5 and short_ok.target2_r == 2.5
+    assert short_ok.classification != "WAIT", short_ok.notes
+    short_bad = make_signal("X", 90, 100, 105, 92.5, 90.5, profile,
+                            direction="Bearish", confirmed=True)  # T2 1.9R
+    assert short_bad.classification == "WAIT"
 
 def test_backtest_no_lookahead():
     idx = pd.bdate_range("2026-01-01", periods=40)

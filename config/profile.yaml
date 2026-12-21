@@ -22,7 +22,10 @@ risk:
   risk_per_trade_pct: 0.75        # allowed range 0.5–1.0
   max_single_position_pct: 25     # of capital, hard cap
   max_simultaneous_positions: 5
-  min_risk_reward: 2.0            # below this -> WAIT/AVOID by default
+  # R:R gate (decided 21 Dec 2026): pass iff T1 >= 1.5R AND T2 >= 2.0R
+  # (partial booking at T1, trail rest to T2); else WAIT by default.
+  target1_min_r: 1.5
+  target2_min_r: 2.0
   round_trip_cost_pct: 0.12       # brokerage+taxes estimate, delivery-ish
   slippage_pct_per_side: 0.03
 filters:  # uniform eligibility gates, identical for every symbol
