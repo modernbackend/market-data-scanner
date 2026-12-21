@@ -10,7 +10,7 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 |---|---|---|
 | Scanner ingestion (Chartink CSV/paste) | TESTED | V1 `ingest.py`; sample pipeline test. Live via 08:30 report research step. |
 | Scanner consensus / category breadth | TESTED | V1 `aggregate.py`; 20 active scanners, SC02 disabled, SC04 reserve, SC20 @0.25. |
-| NIFTY 200 overlay + liquidity filters | TESTED | V1 `filters.py`; tradable-above-non-tradable gate tested. |
+| Broad discovery + uniform eligibility gates; NIFTY 200 overlay only | TESTED, merged PR #2 (main 2e251f6) | `filters.py`; membership never gates tradability or ranking; overlay metrics separate; F&O separate. |
 | Technical indicators (EMA/RSI/MACD/VWAP/ATR/pivots/RS) | TESTED | V1 `indicators.py`. |
 | Ranking (single score, coverage disclosure) | TESTED | V1 `ranking.py`. Weights frozen at baseline; V2 swing/intraday split is SPECIFIED only. |
 | Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. 1.5R T1 vs 2R gate conflict OPEN — unchanged. |
@@ -73,5 +73,5 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | News/alerts/fundamentals | IMPLEMENTED+TESTED (thin, filings-first) | test_phase31_modules |
 | Day Trader broker/Pelosi | EXCLUDED/DEFERRED | assessment doc |
 | Broker integration | BLOCKED/DEFERRED | ADR |
-| Watchlist governance fix | TESTED, commit 3ff0516 | test_watchlist_governance 10/10 |
-| Dynamic-universe governance (no hardcoded symbols) | TESTED, local commit pending push approval | test_dynamic_universe_governance 10/10; supersedes monitoring coverage |
+| Watchlist governance fix | SUPERSEDED, historical (3ff0516) | Replaced by dynamic-universe governance; retained as history. |
+| Dynamic-universe governance (no hardcoded symbols) | TESTED, merged PR #2 (main 2e251f6) | test_dynamic_universe_governance 21/21; supersedes monitoring coverage; Section E warnings; audit PASS |

@@ -1,15 +1,41 @@
 # Indian Stock Intelligence & Signal System
 
 Data-driven stock discovery + conditional signal generation for the user:
-NSE/BSE, NIFTY 200 universe, intraday + swing, ₹1–3 lakh capital, **manual
+NSE/BSE broad eligible-equity discovery (NIFTY 200 = benchmark/liquidity/quality overlay only, not a membership gate), intraday + swing, ₹1–3 lakh capital, **manual
 execution only — this system never places orders**, moderate risk, capital
-preservation first. Permanent watchlist (always reported): **GROWW, BSE,
-KALYANKJIL, BANKBARODA, MEESHO**. Weekday 08:30 IST pre-market report
+preservation first. **No hardcoded stock symbols anywhere** in production
+logic, config, prompts or reports: candidates are discovered dynamically
+only (Chartink 20-scanner consensus, NSE/BSE instrument master, approved
+providers); no permanent/favourite/pinned list exists and no stock gets
+preference because of its symbol (see Governance). Weekday 08:30 IST pre-market report
 (scheduled separately via Muse; see Deployment).
 
 Educational research tooling, not personalised investment advice. Scanner
 frequency does not guarantee profitability; every setup must survive the
 prediction-vs-actual log and out-of-sample backtests before being trusted.
+
+## Governance — dynamic universes, no hardcoded symbols
+
+Five concepts, all dynamic (21 Dec 2026; supersedes monitoring coverage —
+RCA history: `docs/reports/watchlist-governance-rca.md`, audit:
+`docs/reports/hardcoded-symbol-audit.md`):
+
+- **Instrument universe** — eligible NSE/BSE instruments from the
+  instrument master, by metadata attributes.
+- **Discovery universe** — symbols returned by scanners/approved
+  discovery tools this run; the only source of candidates.
+- **Tradable universe** — discoveries passing uniform liquidity/price/
+  history/suspension/data-quality gates. NIFTY 200 membership is an
+  overlay attribute only (no gate, no ranking bonus); F&O eligibility
+  is separate.
+- **Candidate universe** — ranked tradable discoveries in rank order;
+  only these are eligible for strategy evaluation/signals.
+- **Monitoring universe** — generated each run from top-ranked candidates
+  + open paper positions + authorised events (`config/monitoring.yaml`
+  holds limits/rules only, never symbols). New entrants are added,
+  ineligible/removed candidates dropped; nothing is reintroduced by a
+  fallback list. Reports are data-driven with source+timestamp per stock;
+  NO QUALIFYING SETUP when nothing qualifies.
 
 ## Architecture
 
@@ -19,7 +45,7 @@ flowchart TD
     C[Market data<br/>broker API / NSE-BSE published / cached OHLCV] --> D[indicators.py<br/>EMA RSI MACD VWAP ATR pivots RS]
     E[Research step<br/>fundamentals + dated news, human/Muse] --> F[ranking.py<br/>consensus20 trend20 momentum15<br/>relvol15 RS10 fund10 news10]
     B --> G[aggregate.py<br/>frequency + category breadth]
-    G --> H[filters.py<br/>universe / liquidity / history]
+    G --> H[filters.py<br/>uniform eligibility gates<br/>+ NIFTY 200 overlay]
     H --> F
     D --> F
     F --> I[signals.py<br/>conditional entry/trigger/SL/T1/T2<br/>R:R gate, WAIT/AVOID allowed]
@@ -107,7 +133,7 @@ history only). Seed-10 exact conditions:
 
 Known data gaps: delivery % reliability, pledge % reconciliation for some
 names, Q3 results dates, GIFT NIFTY on weekends, short listing history for
-GROWW/MEESHO (EMA200 thin), NSE holiday calendar must be checked each run
+recently listed names (EMA200 thin), NSE holiday calendar must be checked each run
 (holiday → market-closed note + next-session context).
 
 ## How ranking avoids fooling itself
@@ -115,10 +141,12 @@ GROWW/MEESHO (EMA200 thin), NSE holiday calendar must be checked each run
 - **Category breadth > raw count**: five near-identical RSI scanners
   agreeing is weaker than three independent methods agreeing. Per-scanner
   consensus `weight` is honoured too (SC20 counts 0.25, not 1).
-- **Universe/liquidity overlay is a hard gate**: almost all audited
-  scanners scan broad cash (ETFs/penny/illiquid included), so
-  `filters.py` flags outside-NIFTY-200, sub-₹50, sub-100k-volume and
-  thin-history names, and ranking places every tradable row above every
+- **Uniform eligibility gates are hard gates; NIFTY 200 is overlay
+  only**: almost all audited scanners scan broad cash (ETFs/penny/
+  illiquid included), so `filters.py` flags sub-₹50, sub-100k-volume,
+  thin-history and suspended names identically for every symbol
+  (index membership never gates or boosts), and ranking places every
+  tradable row above every
   non-tradable row (flagged rows stay visible, never silently dropped).
   Missing verification data is a printed warning, not a silent pass.
 - **Coverage is printed**: missing components score neutral 50 and the row
@@ -168,18 +196,20 @@ Alternatives:
   scanner/strategy evidence at 30/60/90 trading days and demote losers in
   `config/scanners.yaml` (`signal_eligible: false`) rather than deleting
   history.
-- Tests: `python3 tests/test_smoke.py` (audited-config shape/category
+- Tests: `python3 tests/test_dynamic_universe_governance.py` (no hardcoded symbols, dynamic discovery/monitoring), `python3 tests/test_smoke.py` (audited-config shape/category
   quotas, broken/reserve exclusion, low-weight aggregation, liquidity
   overlay, sample pipeline: raw 277-row/202-symbol Friday file aggregates
   to 177 symbols under the merged config because reserve SC04's 56 rows no
-  longer contribute; BSE/GROWW tie on top at 5 scanners / 4 categories).
+  longer contribute; top two tie at 5 scanners / 4 categories).
 
 ## Project structure
 
 ```
-config/            profile.yaml, scanners.yaml (audited 20 active + SC02/SC04 disabled)
+config/            profile.yaml, scanners.yaml (audited 20 active + SC02/SC04 disabled),
+                  monitoring.yaml (dynamic limits/rules, no symbols), intraday.yaml
 src/stock_intel/   config, ingest, aggregate, filters, indicators, ranking,
-                   signals, risk, report, tracking, backtest, storage, cli
+                   signals, risk, report, tracking, backtest, storage, cli,
+                   monitoring (dynamic universe), universes
 data/sample/       Fri 18 Dec 2026 scanner results (277 rows, 202 symbols)
 data/universe/     nifty200.txt
 reports/           generated pre-market reports (draft labelled)
@@ -215,9 +245,14 @@ tradable universe** (configurable gates; defaults exclude SME, T2T
 (BE/BZ, BSE T/XT/Z), ETFs, suspended, and <252 calendar days since
 listing). SQLite effective-date history (`instrument_listings`
 valid_from/valid_to) detects symbol changes and delistings without
-deleting rows. **Live reports still use the NIFTY 200 overlay** — the
-master changes nothing in ranking, risk gates, report sections or
-schedules until shadow-mode validation and approval (audit conflict #2).
+deleting rows. **Universe gate corrected 21 Dec 2026:** discovery is broad across
+eligible NSE/BSE equities; NIFTY 200 membership is an overlay
+attribute/metrics only — never a tradability gate or ranking bonus.
+Uniform liquidity/price/history/suspension/data-quality gates apply to
+every symbol; F&O eligibility is separate metadata. Missing/unverified/
+stale overlay data degrades the overlay to UNAVAILABLE (membership
+unused), never fail-open. See
+`docs/reports/universe-gate-correction-report.md`.
 
 ```bash
 PYTHONPATH=src python3 -m stock_intel.cli instruments \
@@ -298,7 +333,6 @@ PYTHONPATH=src python3 tests/test_phase3_analytics.py   # 8 tests, no pytest
 Complete project report: `docs/reports/META-MUSE-V2-COMPLETE-PROJECT-REPORT.md`;
 Phase 3 delivery: `docs/reports/META-MUSE-PHASE3-DELIVERY-REPORT.md`.
 
-
 ## V2 Phase 3.1 — validation & calibration (21 Dec 2026, shadow/research)
 Data reconciliation, corporate-action/benchmark/sector validation,
 RS calibration and leader validation (v2.0 candidates shadow-parallel,
@@ -306,7 +340,5 @@ v1.0 defaults preserved), and India-native modules adapted from
 Day Trader skill concepts (MIT upstream, independently implemented;
 broker/Pelosi excluded): `strategies/scanner`, `strategies/entry`,
 `risk_v2/`, `backtesting_v2/scenario_simulator`, `news/`, `alerts/`,
-`fundamentals/`, `corporate_actions.py`. Monitoring coverage is
-separate from discovery/candidate universes (see
-`docs/reports/watchlist-governance-rca.md`). Report:
+`fundamentals/`, `corporate_actions.py`. Report:
 `docs/reports/phase3.1-validation-report.md`.

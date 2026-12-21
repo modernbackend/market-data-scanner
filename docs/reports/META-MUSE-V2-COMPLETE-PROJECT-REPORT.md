@@ -324,3 +324,5 @@ creates or modifies them.
 
 ## Addendum 21 Dec 2026 — dynamic-universe governance
 Monitoring coverage superseded: no hardcoded stock symbols in production logic/config/prompts/reports; candidates only from dynamic sources; monitoring generated from candidates/positions/events. See `docs/reports/hardcoded-symbol-audit.md` and `docs/reports/dynamic-universe-governance-report.md`. Historical watchlist references above are retained as history, not production configuration.
+
+Governance PR #2 was merged 21 Dec 2026 (main `2e251f6`): broad eligible NSE/BSE discovery, NIFTY 200 benchmark/liquidity/quality overlay only (no membership gate, no ranking bonus), uniform eligibility gates, F&O separate, Section E hard exclusions vs data-quality warnings. Phase 3.1 (PR #3) remains shadow/research only, unmerged, reconciled onto the new main so its diff is Phase 3.1 changes only.
