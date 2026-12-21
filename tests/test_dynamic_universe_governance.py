@@ -235,6 +235,82 @@ def test_15_overlay_metrics_and_unavailable_fail_safe():
     assert list(out2["tradable"]) == list(out["tradable"])
     assert overlay_metrics(out2)["overlay_status"] == "UNAVAILABLE"
 
+def test_16_missing_history_explicit_warning_not_silent():
+    import copy
+    profile = load_profile()
+    agg = _agg([{"symbol": "NOHISTCO"}])
+    snap = {"NOHISTCO": {"close": 500.0, "avg_volume_20": 2_000_000}}  # no bars
+    row = apply_filters(agg, profile, set(), snap).iloc[0]
+    assert "price history unverified" in row["filter_warnings"]
+    assert row["tradable"]  # warning-only under default policy
+    # Configured strict policy: missing history becomes hard exclusion.
+    strict = copy.deepcopy(profile)
+    strict["filters"]["require_verified_history"] = True
+    row2 = apply_filters(agg, strict, set(), snap).iloc[0]
+    assert not row2["tradable"] and "history unverified" in row2["filter_flags"]
+    # Verified history at/above minimum: no warning, no exclusion.
+    ok = apply_filters(agg, profile, set(), _snap(["NOHISTCO"])).iloc[0]
+    assert ok["tradable"] and "history" not in ok["filter_warnings"]
+
+def test_17_insufficient_verified_history_excluded():
+    profile = load_profile()
+    out = apply_filters(_agg([{"symbol": "NEWCO"}]), profile, {"NEWCO"},
+                        _snap(["NEWCO"], bars=10))
+    row = out.iloc[0]
+    assert not row["tradable"] and "insufficient price history" in row["filter_flags"]
+
+def test_18_missing_price_and_liquidity_visible_warnings():
+    profile = load_profile()
+    agg = _agg([{"symbol": "NODATACO", "close": None, "volume": None}])
+    out = apply_filters(agg, profile, set(), {"NODATACO": {"bars": 300}})
+    row = out.iloc[0]
+    assert "price unverified" in row["filter_warnings"]
+    assert "liquidity unverified" in row["filter_warnings"]
+    assert row["tradable"]  # warning-only preserves tradability
+
+def test_19_scanner_day_volume_proxy_identified():
+    profile = load_profile()
+    agg = _agg([{"symbol": "PROXYCO", "volume": 5_000_000}])
+    snap = {"PROXYCO": {"close": 500.0, "bars": 300}}  # no avg volume
+    row = apply_filters(agg, profile, set(), snap).iloc[0]
+    assert "scanner-day volume proxy" in row["filter_warnings"]
+    assert row["tradable"]
+
+def test_20_section_e_warnings_separate_from_exclusions():
+    profile = load_profile()
+    agg = _agg([{"symbol": "WARNCO"}, {"symbol": "PENNYCO", "close": 5.0}])
+    snaps = {"WARNCO": {"close": 500.0, "avg_volume_20": 2_000_000},  # no bars
+             "PENNYCO": {"close": 5.0, "avg_volume_20": 2_000_000, "bars": 300}}
+    out = apply_filters(agg, profile, {"PENNYCO"}, snaps)
+    ranked = ranking.rank(out, profile)
+    ranked["source"] = "test-src"; ranked["source_timestamp"] = "2026-12-22T08:30"
+    md = report_mod.generate_report("2026-12-22", ranked, load_scanners(), signals=[],
+                                    context={"discovery_source": "test-src",
+                                             "discovery_timestamp": "2026-12-22T08:30"})
+    sec_e = md.split("## Section E")[1].split("## Section F")[0]
+    assert "### Hard exclusions" in sec_e and "### Data-quality warnings" in sec_e
+    excl_part = sec_e.split("### Hard exclusions")[1].split("### Data-quality warnings")[0]
+    warn_part = sec_e.split("### Data-quality warnings")[1]
+    assert "PENNYCO" in excl_part and "test-src" in excl_part
+    assert "2026-12-22T08:30" in excl_part
+    # Tradable WARNCO warning visible, in warnings table only.
+    assert "WARNCO" in warn_part and "price history unverified" in warn_part
+    assert "WARNCO" not in excl_part
+    assert "test-src" in warn_part and "2026-12-22T08:30" in warn_part
+
+def test_21_membership_zero_effect_and_former_symbols_neutral():
+    # Re-assert with warnings present: membership/former symbols change nothing.
+    profile = load_profile()
+    syms = ["MEMBERCO", "OUTSIDER"] + FORMER + ["BSE", "PLAINCO"]
+    agg = _agg([{"symbol": s} for s in syms])
+    snaps = {s: {"close": 500.0, "avg_volume_20": 2_000_000} for s in syms}
+    out = apply_filters(agg, profile, {"MEMBERCO"}, snaps)
+    assert out["tradable"].all()
+    assert len(set(out["filter_warnings"])) == 1
+    ranked = ranking.rank(out, profile)
+    assert len(set(ranked["total_score"])) == 1
+    assert "OUTSIDER" in candidate_symbols(ranked)
+
 
 if __name__ == "__main__":
     tests = [(k, v) for k, v in sorted(globals().items()) if k.startswith("test_")]

@@ -67,3 +67,33 @@ V1 risk 0.75%/max 5, 2R gate, scanner methodology/weights, ranking
 formula, schedules/delivery, manual execution, broker deferred, no
 hardcoded symbols. Status register / complete project report ride the
 Phase 3.1 manifest and were not modified in this governance change.
+
+## Addendum — data-quality & report transparency (21 Dec 2026, final review)
+
+Two remaining review issues on commit c1c1558 fixed:
+
+1. **Missing history verification:** `apply_filters()` now warns
+   explicitly (`price history unverified (no history data)`) when bars
+   data is missing — never silently treated as verified. Known history
+   below `min_history_bars` remains a hard exclusion; verified history
+   at/above the minimum produces no warning. Policy decision: verified
+   history is not required for tradability under the current
+   configurable policy (`filters.require_verified_history: false`,
+   default); setting it true makes missing history a hard exclusion.
+   No historical data invented or substituted.
+2. **Filter warnings displayed:** report Section E now has separate
+   "Hard exclusions" and "Data-quality warnings" tables, each with
+   symbol, reason, source and timestamp (honestly labelled unavailable
+   if absent). Warnings cover unverified price, unverified average
+   liquidity, scanner-day volume proxy (renamed explicitly),
+   unverified price history and other missing verification, and are
+   shown for tradable candidates too. A warning is not an exclusion
+   unless the configured policy requires verified data.
+
+Regression: governance suite extended to 21 tests (new 16–21); complete
+suite rerun 87/87 (governance 21, instruments 10, smoke 8, phase2 11,
+phase3 8, phase3.1 15+9+5). Audit rerun PASS, 0 production/scheduler
+equity tickers. Architecture unchanged: broad discovery, NIFTY 200
+overlay only with zero tradability/ranking effect, uniform gates,
+F&O separate (default false), no hardcoded symbols or preference,
+V1 risk 0.75%/max 5, 2R gate, manual execution. PR #3 untouched.

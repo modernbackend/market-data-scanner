@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-20T22:43:47+00:00",
-  "commit": "140639ffd4b42d3bea532b50c7aba9acecd52c36",
+  "generated_at": "2026-12-20T22:50:36+00:00",
+  "commit": "883cee862383751cbb8e6ad8357140e60040e4bd",
   "reference_equity_set_size": 201,
   "scheduler_prompt_files_scanned": [
     "/home/hatch/workspace/goals/chartink-common-stock-monday-levels-recheck/crons/runonce/chartink-monday-levels-recheck__runonce@2026-12-21T09:32:00.md",
@@ -15,10 +15,10 @@
     "production/index_identifier": 34,
     "scheduler/exchange_identifier": 6,
     "scheduler/index_identifier": 14,
-    "tests/audit_denylist": 6,
+    "tests/audit_denylist": 7,
     "tests/exchange_identifier": 61,
     "tests/index_identifier": 12,
-    "tests/synthetic_fixture": 115
+    "tests/synthetic_fixture": 117
   },
   "production_equity_ticker_failures": [],
   "verdict": "PASS",
@@ -473,7 +473,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
-      "line": 92,
+      "line": 105,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
@@ -993,7 +993,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
-      "line": 35,
+      "line": 36,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -1638,6 +1638,30 @@
       "area": "tests",
       "class": "audit_denylist",
       "text": "former = FORMER + [\"BSE\"]"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
+      "line": 257,
+      "token": "NEWCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "out = apply_filters(_agg([{\"symbol\": \"NEWCO\"}]), profile, {\"NEWCO\"},"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
+      "line": 258,
+      "token": "NEWCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "_snap([\"NEWCO\"], bars=10))"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_dynamic_universe_governance.py",
+      "line": 304,
+      "token": "BSE",
+      "area": "tests",
+      "class": "audit_denylist",
+      "text": "syms = [\"MEMBERCO\", \"OUTSIDER\"] + FORMER + [\"BSE\", \"PLAINCO\"]"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_instruments.py",

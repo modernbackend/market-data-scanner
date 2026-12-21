@@ -92,16 +92,43 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
                      f"members {om['members']} (tradable {om['tradable_members']}), "
                      f"non-members {om['non_members']} "
                      f"(tradable {om['tradable_non_members']}).")
-        L.append("| Stock | Status | Reason | Source |")
+        def _src(r):
+            return (str(r.get('source') or ctx.get('discovery_source') or 'source unavailable'),
+                    str(r.get('source_timestamp') or r.get('detected_at')
+                        or ctx.get('discovery_timestamp') or 'timestamp unavailable'))
+        L.append("### Candidates (passed gates)")
+        L.append("| Stock | Status | Source | Timestamp |")
         L.append("|---|---|---|---|")
         for _, r in tradable.head(20).iterrows():
-            L.append(f"| {r['symbol']} | candidate (rank {int(r['rank'])}) | passed gates | "
-                     f"{r.get('source', ctx.get('discovery_source','scanner consensus'))} "
-                     f"{r.get('source_timestamp', ctx.get('discovery_timestamp', run_date))} |")
-        for _, r in excluded.iterrows():
-            L.append(f"| {r['symbol']} | excluded | {r.get('filter_flags','') or 'gate failure'} | "
-                     f"{r.get('source', ctx.get('discovery_source','scanner consensus'))} "
-                     f"{r.get('source_timestamp', ctx.get('discovery_timestamp', run_date))} |")
+            src, ts = _src(r)
+            L.append(f"| {r['symbol']} | candidate (rank {int(r['rank'])}) | {src} | {ts} |")
+        L.append("")
+        L.append("### Hard exclusions")
+        if len(excluded):
+            L.append("| Stock | Exclusion reason | Source | Timestamp |")
+            L.append("|---|---|---|---|")
+            for _, r in excluded.iterrows():
+                src, ts = _src(r)
+                L.append(f"| {r['symbol']} | {r.get('filter_flags','') or 'gate failure'} "
+                         f"| {src} | {ts} |")
+        else:
+            L.append("_No hard exclusions this run._")
+        L.append("")
+        L.append("### Data-quality warnings")
+        L.append("_Warnings state what could not be verified; they do not by "
+                 "themselves exclude a stock unless the configured eligibility "
+                 "policy requires verified data. Warnings are shown for "
+                 "tradable candidates too, never hidden._")
+        warned = ranked[ranked.get("filter_warnings", "").fillna("") != ""] \
+            if "filter_warnings" in ranked else ranked.iloc[0:0]
+        if len(warned):
+            L.append("| Stock | Warning reason | Source | Timestamp |")
+            L.append("|---|---|---|---|")
+            for _, r in warned.iterrows():
+                src, ts = _src(r)
+                L.append(f"| {r['symbol']} | {r.get('filter_warnings','')} | {src} | {ts} |")
+        else:
+            L.append("_No data-quality warnings this run._")
     L.append(ctx.get("data_quality",
                      "_Data quality / source coverage: stated per source in Sections B–C; "
                      "gaps are reported, never filled with fixed stocks._"))

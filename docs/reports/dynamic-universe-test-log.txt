@@ -1,4 +1,3 @@
-Test log 2026-12-20T22:28:43Z commit-base fffd7c87780d2d63a21ad742726b69c7f750d18f
 == tests/test_dynamic_universe_governance.py
 PASS test_01_no_hardcoded_symbol_lists_in_production
 PASS test_02_no_symbol_specific_conditions
@@ -10,7 +9,18 @@ PASS test_07_intraday_dynamic_ranking_based
 PASS test_08_report_never_inserts_unevidenced_stocks
 PASS test_09_exchange_behaviour_metadata_driven
 PASS test_10_identical_attributes_identical_treatment
-10/10 PASS
+PASS test_11_outside_nifty200_qualifying_enters_candidates
+PASS test_12_inside_nifty200_nonqualifying_still_rejected
+PASS test_13_membership_no_ranking_bonus_twin
+PASS test_14_former_symbols_no_special_treatment
+PASS test_15_overlay_metrics_and_unavailable_fail_safe
+PASS test_16_missing_history_explicit_warning_not_silent
+PASS test_17_insufficient_verified_history_excluded
+PASS test_18_missing_price_and_liquidity_visible_warnings
+PASS test_19_scanner_day_volume_proxy_identified
+PASS test_20_section_e_warnings_separate_from_exclusions
+PASS test_21_membership_zero_effect_and_former_symbols_neutral
+21/21 PASS
 exit:0
 == tests/test_instruments.py
 PASS test_bse_group_and_suspended_gates
@@ -94,39 +104,6 @@ PASS test_broken_scanner_excluded
 PASS test_indicators_and_sizing
 PASS test_liquidity_overlay_flags
 PASS test_reserve_and_low_weight_aggregation
-PASS test_sample_pipeline
-PASS test_signal_rr_gate
-exit:0
-Universe-gate correction test run 2026-12-20T22:43:41Z
-== tests/test_dynamic_universe_governance.py
-PASS test_15_overlay_metrics_and_unavailable_fail_safe
-15/15 PASS
-exit:0
-== tests/test_instruments.py
-PASS test_sqlite_effective_date_history
-PASS test_symbol_collision_same_symbol_diff_isin
-exit:0
-== tests/test_phase2_data.py
-PASS test_udiff_bse_parse_quarantine_missing_isin
-11/11 PASS
-exit:0
-== tests/test_phase31_ca_discontinuities.py
-PASS test_suspension_gap_not_suspect
-5/5 PASS
-exit:0
-== tests/test_phase31_modules.py
-PASS test_security_no_order_or_credential_fields
-15/15 PASS
-exit:0
-== tests/test_phase31_rs.py
-PASS test_winsorisation_quantile_and_fixed_cap
-9/9 PASS
-exit:0
-== tests/test_phase3_analytics.py
-PASS test_snapshot_persistence_and_report
-8/8 PASS
-exit:0
-== tests/test_smoke.py
 PASS test_sample_pipeline
 PASS test_signal_rr_gate
 exit:0

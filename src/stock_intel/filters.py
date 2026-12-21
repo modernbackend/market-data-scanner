@@ -24,9 +24,17 @@ membership data): membership is then unknown for every row, affects
 nothing, and is reported as such — never fail-open into a gate.
 
 Warnings (`filter_warnings`, tradable unchanged): data needed to verify a
-gate is missing (e.g. no average-volume snapshot). Unverified is stated,
-never silently treated as verified — but it does not by itself demote a
-stock, because pre-market runs often lack snapshots for every candidate.
+gate is missing (unverified price, unverified average liquidity,
+scanner-day volume proxy, unverified price history). Unverified is
+stated, never silently treated as verified — but it does not by itself
+demote a stock, because pre-market runs often lack snapshots for every
+candidate. Policy decision (21 Dec 2026): verified history is NOT
+required for tradability under the current configurable policy
+(`filters.require_verified_history`, default False); known history below
+`min_history_bars` is a hard exclusion, missing history is an explicit
+warning. Setting require_verified_history=True makes missing history a
+hard exclusion instead. Warnings are displayed in report Section E
+separately from hard exclusions, including for tradable stocks.
 
 Flag, don't silently drop: the report must show what was excluded and why
 (esp. cash-segment scanner noise such as SC07/SC15/SC21).
@@ -72,12 +80,17 @@ def apply_filters(agg: pd.DataFrame, profile: dict, universe: set[str],
             if r["volume"] < f["min_avg_daily_volume"]:
                 fl.append("illiquid (scanner-day vol below floor, avg unavailable)")
             else:
-                wn.append("avg liquidity unverified (scanner-day vol only)")
+                wn.append("avg liquidity unverified (scanner-day volume proxy)")
         else:
             wn.append("liquidity unverified (no volume data)")
-        bars = snap.get("bars")
-        if bars is not None and pd.notna(bars) and bars < f["min_history_bars"]:
-            fl.append("insufficient price history")
+        bars = snap.get("bars", r.get("bars"))
+        if bars is not None and pd.notna(bars):
+            if bars < f["min_history_bars"]:
+                fl.append("insufficient price history")
+        elif f.get("require_verified_history"):
+            fl.append("price history unverified (verified history required)")
+        else:
+            wn.append("price history unverified (no history data)")
         flags.append("; ".join(fl))
         warnings.append("; ".join(wn))
     out["filter_flags"] = flags

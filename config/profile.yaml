@@ -30,6 +30,7 @@ filters:  # uniform eligibility gates, identical for every symbol
   min_price_inr: 50
   min_avg_daily_volume: 100000
   min_history_bars: 60
+  require_verified_history: false  # false: missing history = explicit warning, tradable unchanged; true: missing history = hard exclusion. Known bars < min is always excluded.
   universe_file: data/universe/nifty200.txt  # OVERLAY membership only, never a gate/bonus
   # Overlay data governance: refreshed only by scripts/refresh_nifty200.py
   # from the approved NSE Indices source; metadata sidecar
