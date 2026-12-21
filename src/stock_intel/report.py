@@ -143,12 +143,12 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
     # G
     L.append("## Section G — Actionable Trading Plan (conditional)")
     if signals:
-        L.append("| Stock | Setup | Entry | Stop Loss | Target 1 | Target 2 | R:R | Qty @ default capital |")
-        L.append("|---|---|---:|---:|---:|---:|---:|---:|")
+        L.append("| Stock | Setup | Entry | Stop Loss | Target 1 | Target 2 | T1 R | T2 R | Qty @ default capital |")
+        L.append("|---|---|---:|---:|---:|---:|---:|---:|---:|")
         for s in signals:
             qty = ctx.get("quantities", {}).get(s.symbol, "—")
             L.append(f"| {s.symbol} | {s.setup} | {s.entry_zone} | {_fmt(s.stop_loss)} | "
-                     f"{_fmt(s.target1)} | {_fmt(s.target2)} | {s.risk_reward} | {qty} |")
+                     f"{_fmt(s.target1)} | {_fmt(s.target2)} | {s.target1_r} | {s.target2_r} | {qty} |")
         L.append("")
         for s in signals:
             L.append(f"- **{s.symbol}** ({s.classification}, confidence {s.confidence}/10): "

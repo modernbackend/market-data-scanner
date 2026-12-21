@@ -151,8 +151,11 @@ recently listed names (EMA200 thin), NSE holiday calendar must be checked each r
   Missing verification data is a printed warning, not a silent pass.
 - **Coverage is printed**: missing components score neutral 50 and the row
   shows what % of weight was actually observed.
-- **R:R gate**: below 1:2 to Target 1 → WAIT, unless a validated strategy
-  justification is passed explicitly and recorded.
+- **R:R gate** (decided 21 Dec 2026): passes iff Target 1 ≥ 1.5R AND
+  Target 2 ≥ 2.0R (`risk.target1_min_r`/`target2_min_r`) — book partial
+  profit at T1, trail the rest toward T2. Otherwise WAIT, unless a
+  validated strategy justification is passed explicitly and recorded.
+  Section G shows T1 R and T2 R separately.
 - **Extension gate**: stocks that already ran (e.g. BSE +9.21% on
   18 Dec 2026) get WAIT/pullback zones, not chase entries.
 - **Backtests**: next-bar entry, stop-before-target same-bar, full costs +

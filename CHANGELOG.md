@@ -1,9 +1,15 @@
 # Changelog — Meta Muse NSE/BSE Market Intelligence
 
 All entries: research/signals only, manual execution, no order placement.
-V1 production behaviour (scanners, ranking, risk 0.75%/max 5, 1.5R vs 2R
-gate, Sections A–H, schedules) is preserved unless an entry explicitly
-says otherwise. Universe architecture corrected 21 Dec 2026 (below).
+V1 production behaviour (scanners, ranking, risk 0.75%/max 5, Sections
+A–H, schedules) is preserved unless an entry explicitly says otherwise.
+Universe architecture and R:R gate corrected/decided 21 Dec 2026 (below).
+
+## R:R gate decision — T1 1.5R + T2 2R (21 Dec 2026)
+- Resolves the 1.5R-vs-2R conflict: signal gate passes iff Target 1
+  >= 1.5R AND Target 2 >= 2.0R (partial booking at T1, trail to T2);
+  config `risk.target1_min_r`/`target2_min_r` replaces `min_risk_reward`.
+  Section G shows T1 R / T2 R. Risk 0.75%/max 5 unchanged.
 
 ## Universe-gate correction — broad discovery, NIFTY 200 overlay (21 Dec 2026)
 - `filters.py` no longer marks outside-NIFTY-200 stocks non-tradable.

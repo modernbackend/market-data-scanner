@@ -1,7 +1,9 @@
 """Conditional signal generation. WAIT/AVOID are first-class outcomes;
-a signal is never forced. Default gate: R:R to Target 1 >= profile minimum
-(1:2) unless a separately validated strategy justifies otherwise — that
-justification must be passed explicitly and is recorded on the signal.
+a signal is never forced. R:R gate (decided 21 Dec 2026): passes iff
+Target 1 >= 1.5R AND Target 2 >= 2.0R (absolute distances, long or
+short) — book partial profit at T1, trail the rest toward T2. Otherwise
+WAIT, unless a separately validated strategy justifies an override,
+passed explicitly and recorded on the signal.
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -17,7 +19,7 @@ class Signal:
     stop_loss: float | None
     target1: float | None
     target2: float | None
-    risk_reward: float | None
+    risk_reward: float | None   # Target 1 R multiple (back-compat)
     holding_period: str
     confidence: float         # 1–10
     setup_score: float        # 0–100 (ranking total)
@@ -25,6 +27,8 @@ class Signal:
     invalidation: str
     confirmed: bool = False   # False = early indication, pending market confirmation
     notes: list[str] = field(default_factory=list)
+    target1_r: float | None = None
+    target2_r: float | None = None
 
 def make_signal(symbol: str, setup_score: float, entry: float, stop_loss: float,
                 target1: float, target2: float, profile: dict,
@@ -32,16 +36,21 @@ def make_signal(symbol: str, setup_score: float, entry: float, stop_loss: float,
                 trigger: str = "", reason: str = "", extended: bool = False,
                 confirmed: bool = False, rr_override_justification: str = "") -> Signal:
     risk = abs(entry - stop_loss)
-    reward = abs(target1 - entry)
-    rr = round(reward / risk, 2) if risk else None
-    min_rr = profile["risk"]["min_risk_reward"]
+    t1_r = round(abs(target1 - entry) / risk, 2) if risk else None
+    t2_r = round(abs(target2 - entry) / risk, 2) if risk and target2 is not None else None
+    rr = t1_r
+    risk_cfg = profile.get("risk", {})
+    t1_min = float(risk_cfg.get("target1_min_r", 1.5))
+    t2_min = float(risk_cfg.get("target2_min_r", 2.0))
+    rr_pass = t1_r is not None and t2_r is not None and t1_r >= t1_min and t2_r >= t2_min
     notes = []
     if extended:
         cls = "WAIT"
         notes.append("Extended move — do not chase; wait for pullback/retest.")
-    elif rr is None or (rr < min_rr and not rr_override_justification):
+    elif not rr_pass and not rr_override_justification:
         cls = "WAIT"
-        notes.append(f"R:R {rr} below minimum 1:{min_rr} — no trade is the decision.")
+        notes.append(f"R:R gate fail: T1 {t1_r}R (min {t1_min}R), T2 {t2_r}R "
+                     f"(min {t2_min}R) — no trade is the decision.")
     elif not confirmed:
         cls = "WAIT" if setup_score < 65 else "BUY SETUP"
         notes.append("Conditional: trigger must confirm after market open.")
@@ -57,4 +66,4 @@ def make_signal(symbol: str, setup_score: float, entry: float, stop_loss: float,
         holding_period="intraday (square-off same day)" if setup == "Intraday" else "2–15 trading sessions",
         confidence=confidence, setup_score=setup_score, reason=reason,
         invalidation=f"close {'below' if direction == 'Bullish' else 'above'} {stop_loss:.2f}",
-        confirmed=confirmed, notes=notes)
+        confirmed=confirmed, notes=notes, target1_r=t1_r, target2_r=t2_r)
