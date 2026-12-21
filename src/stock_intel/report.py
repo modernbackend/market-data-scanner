@@ -6,6 +6,12 @@ CMP), pre-market sections state what cannot be known before 09:15 IST
 rather than papered over. Market/news/fundamental prose is supplied by the
 research step (human or Muse scheduled run) via `context` — this module
 never invents it.
+
+Governance (21 Dec 2026): fully data-driven. Every displayed stock
+comes from dynamic discovery (scanner consensus / instrument master /
+approved providers) with traceable source + timestamp; there is no
+permanent/favourite/pinned list and no section inserts a fixed stock.
+If nothing qualifies, the report says NO QUALIFYING SETUP.
 """
 from __future__ import annotations
 import pandas as pd
@@ -13,9 +19,11 @@ import pandas as pd
 def _fmt(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and pd.isna(x)) else f"{x:,.{nd}f}"
 
-def generate_report(run_date: str, ranked: pd.DataFrame, watchlist: list[str],
-                    scanners: list[dict], signals: list | None = None,
+def generate_report(run_date: str, ranked: pd.DataFrame,
+                    scanners: list[dict] | None = None,
+                    signals: list | None = None,
                     context: dict | None = None, draft: bool = False) -> str:
+    scanners = scanners or []
     ctx = context or {}
     signals = signals or []
     L = []
@@ -44,17 +52,22 @@ def generate_report(run_date: str, ranked: pd.DataFrame, watchlist: list[str],
              "Chartink has no unrestricted public API; results come from public pages/exports._")
     L.append("")
     # C
-    L.append("## Section C — Scanner Consensus (top 20)")
+    L.append("## Section C — Discovery Summary & Scanner Consensus (top 20, market-wide)")
+    L.append(f"_Discovery source: {ctx.get('discovery_source', 'scanner consensus pipeline')} "
+             f"as of {ctx.get('discovery_timestamp', run_date)}. New entrants: "
+             f"{ctx.get('new_entrants', 'not computed this run')}._")
     if ranked.empty:
         L.append("_No scanner results ingested for this run — data-access failure, stated explicitly._")
     else:
-        L.append("| Rank | Stock | Scanner Count | Category Breadth | Score | Coverage | Bias | Flags |")
+        L.append("| Rank | Stock | Scanner Count | Category Breadth | Score | Coverage | Bias | Flags | Source |")
         L.append("|---:|---|---:|---:|---:|---:|---|---|")
         for _, r in ranked.head(20).iterrows():
             bias = ctx.get("bias", {}).get(r["symbol"], "—")
             L.append(f"| {int(r['rank'])} | {r['symbol']} | {int(r['scanner_count'])} | "
                      f"{int(r['category_breadth'])} | {r['total_score']} | "
-                     f"{int(r['score_coverage_pct'])}% | {bias} | {r.get('filter_flags','') or '—'} |")
+                     f"{int(r['score_coverage_pct'])}% | {bias} | {r.get('filter_flags','') or '—'} | "
+                     f"{r.get('source', ctx.get('discovery_source','scanner consensus'))} "
+                     f"{r.get('source_timestamp', ctx.get('discovery_timestamp', run_date))} |")
     L.append("")
     # D
     L.append("## Section D — Top Stock Analysis")
@@ -62,25 +75,70 @@ def generate_report(run_date: str, ranked: pd.DataFrame, watchlist: list[str],
                      "_Pending research step: per-stock technicals (EMA20/50/100/200, RSI, MACD, "
                      "relative volume, S/R, pivots, RS), fundamentals and dated news with sources._"))
     L.append("")
-    # E
-    L.append("## Section E — Permanent Watchlist")
-    L.append("| Stock | Trend | Scanner Count | Signal | Confidence |")
-    L.append("|---|---|---:|---|---:|")
-    sig_by = {s.symbol: s for s in signals}
-    rank_by = {r["symbol"]: r.to_dict() for _, r in ranked.iterrows()} if not ranked.empty else {}
-    for sym in watchlist:
-        r = rank_by.get(sym, {})
-        s = sig_by.get(sym)
-        trend = ctx.get("trend", {}).get(sym, "—")
-        L.append(f"| {sym} | {trend} | {int(r['scanner_count']) if r else 0} | "
-                 f"{s.classification if s else 'WAIT (no confirmed setup)'} | "
-                 f"{s.confidence if s else '—'} |")
+    # E — candidate universe & exclusions, entirely from discovery data.
+    L.append("## Section E — Candidate Universe, Exclusions & Data Quality")
+    if ranked.empty:
+        L.append("NO QUALIFYING SETUP — no discoveries ingested this run.")
+    else:
+        tradable = ranked[ranked["tradable"].astype(bool)] if "tradable" in ranked else ranked
+        excluded = ranked[~ranked["tradable"].astype(bool)] if "tradable" in ranked else ranked.iloc[0:0]
+        L.append(f"Discoveries: {len(ranked)}; tradable candidates: {len(tradable)}; "
+                 f"excluded by gates: {len(excluded)}.")
+        if "nifty200_overlay" in ranked:
+            from .filters import overlay_metrics
+            om = overlay_metrics(ranked)
+            L.append(f"NIFTY 200 overlay (benchmark/quality attribute only, "
+                     f"not a gate or ranking bonus): {om['overlay_status']}; "
+                     f"members {om['members']} (tradable {om['tradable_members']}), "
+                     f"non-members {om['non_members']} "
+                     f"(tradable {om['tradable_non_members']}).")
+        def _src(r):
+            return (str(r.get('source') or ctx.get('discovery_source') or 'source unavailable'),
+                    str(r.get('source_timestamp') or r.get('detected_at')
+                        or ctx.get('discovery_timestamp') or 'timestamp unavailable'))
+        L.append("### Candidates (passed gates)")
+        L.append("| Stock | Status | Source | Timestamp |")
+        L.append("|---|---|---|---|")
+        for _, r in tradable.head(20).iterrows():
+            src, ts = _src(r)
+            L.append(f"| {r['symbol']} | candidate (rank {int(r['rank'])}) | {src} | {ts} |")
+        L.append("")
+        L.append("### Hard exclusions")
+        if len(excluded):
+            L.append("| Stock | Exclusion reason | Source | Timestamp |")
+            L.append("|---|---|---|---|")
+            for _, r in excluded.iterrows():
+                src, ts = _src(r)
+                L.append(f"| {r['symbol']} | {r.get('filter_flags','') or 'gate failure'} "
+                         f"| {src} | {ts} |")
+        else:
+            L.append("_No hard exclusions this run._")
+        L.append("")
+        L.append("### Data-quality warnings")
+        L.append("_Warnings state what could not be verified; they do not by "
+                 "themselves exclude a stock unless the configured eligibility "
+                 "policy requires verified data. Warnings are shown for "
+                 "tradable candidates too, never hidden._")
+        warned = ranked[ranked.get("filter_warnings", "").fillna("") != ""] \
+            if "filter_warnings" in ranked else ranked.iloc[0:0]
+        if len(warned):
+            L.append("| Stock | Warning reason | Source | Timestamp |")
+            L.append("|---|---|---|---|")
+            for _, r in warned.iterrows():
+                src, ts = _src(r)
+                L.append(f"| {r['symbol']} | {r.get('filter_warnings','')} | {src} | {ts} |")
+        else:
+            L.append("_No data-quality warnings this run._")
+    L.append(ctx.get("data_quality",
+                     "_Data quality / source coverage: stated per source in Sections B–C; "
+                     "gaps are reported, never filled with fixed stocks._"))
     L.append("")
     # F
     L.append("## Section F — Best Opportunities")
     L.append(ctx.get("best_opportunities",
                      "_Pending: best 2–5 overall, best intraday, best swing, strongest bullish/"
-                     "bearish, avoid list, monitor list — derived from Sections C–E, never forced._"))
+                     "bearish, avoid list — derived from ranked discoveries in "
+                     "Sections C–E only, never forced; NO QUALIFYING SETUP if none._"))
     L.append("")
     # G
     L.append("## Section G — Actionable Trading Plan (conditional)")
@@ -97,14 +155,25 @@ def generate_report(run_date: str, ranked: pd.DataFrame, watchlist: list[str],
                      f"trigger — {s.trigger}; invalidation — {s.invalidation}. {s.reason} "
                      + " ".join(s.notes))
     else:
-        L.append("_No conditional setups passed the gates (R:R, extension, confirmation). "
-                 "Staying in cash is a valid decision._")
+        L.append("NO QUALIFYING SETUP — no conditional setups passed the gates "
+                 "(R:R, extension, confirmation). Staying in cash is a valid decision.")
     L.append("")
     # H
     L.append("## Section H — Final Market Verdict")
     L.append(ctx.get("verdict",
                      "_Pending: overall bias, risk level, best opportunities, confirmations required "
                      "after 09:15 IST, invalidation of this analysis, trade-or-cash call._"))
+    L.append("")
+    L.append("### Intraday Changes & Alerts")
+    L.append(ctx.get("intraday_changes", "_None recorded for this report._"))
+    L.append("")
+    L.append("### Open Paper Positions")
+    positions = ctx.get("open_paper_positions") or []
+    if positions:
+        for pos in positions:
+            L.append(f"- {pos}")
+    else:
+        L.append("_No open paper positions._")
     L.append("")
     L.append("---")
     L.append("_Generated by stock-intelligence. Scanner frequency does not guarantee profitability; "

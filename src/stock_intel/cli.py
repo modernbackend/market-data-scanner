@@ -31,6 +31,7 @@ from .signals import make_signal
 from .risk import sizing_table
 from .tracking import performance_report, append_predictions
 from . import instruments as inst_mod
+from .universes import candidate_symbols
 from . import eod as eod_mod, market_store as mstore
 
 def _pipeline(results: pd.DataFrame, snapshots: dict | None = None):
@@ -46,15 +47,32 @@ def _snapshots_from_levels(levels_csv: pathlib.Path) -> dict:
     lv = pd.read_csv(levels_csv)
     out = {}
     for _, r in lv.iterrows():
-        out[r["symbol"]] = {"close": r["close"], "trend": "uptrend",
+        # Trend derived from the levels data itself, never assumed: close
+        # above EMA20 above EMA50 = uptrend, inverse = downtrend, else
+        # mixed. (Previously every levels symbol was assumed "uptrend".)
+        trend = "sideways/mixed"
+        if {"ema20", "ema50"} <= set(lv.columns) and pd.notna(r.get("ema20")) \
+                and pd.notna(r.get("ema50")):
+            if r["close"] > r["ema20"] > r["ema50"]:
+                trend = "uptrend"
+            elif r["close"] < r["ema20"] < r["ema50"]:
+                trend = "downtrend"
+        out[r["symbol"]] = {"close": r["close"], "trend": trend,
                             "rsi14": r["rsi14"], "macd_hist": float("nan"),
                             "rel_volume": float("nan"), "rs_vs_bench_pp": float("nan"),
                             "avg_volume_20": float("nan"), "bars": 252}
     return out
 
 def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile: dict):
-    """Build conditional swing signals for ranked symbols present in a levels
-    file (symbol, swing_entry_trigger, swing_sl, swing_t1, swing_t2, ...)."""
+    """Build conditional swing signals for candidate-universe symbols present
+    in a levels file (symbol, swing_entry_trigger, swing_sl, swing_t1,
+    swing_t2, ...).
+
+    Governance: candidates are ranked tradable discoveries in rank order
+    (universes.candidate_symbols) from dynamic discovery only. No symbol
+    list is read here; symbols absent from discoveries or flagged
+    non-tradable get no signal.
+    """
     if not levels_csv.exists():
         return [], {}
     lv = pd.read_csv(levels_csv).set_index("symbol")
@@ -63,42 +81,64 @@ def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile
     # broken scanners); the levels file's historical overlap may include them.
     overlap = {r["symbol"]: int(r["scanner_count"]) for _, r in ranked.iterrows()}
     signals, quantities = [], {}
-    for sym in profile["permanent_watchlist"]:
+    for sym in candidate_symbols(ranked):
         if sym not in lv.index:
             continue
         r = lv.loc[sym]
-        extended = sym == "BSE"  # +9.21% Fri 18 Dec 2026; flagged in analysis
+        # Extended-move flag is data-driven for every symbol alike: explicit
+        # `extended` column if supplied, else a >=8% day move in the levels
+        # data. (Previously one symbol was hardcoded by name/date.)
+        if "extended" in lv.columns and pd.notna(r.get("extended")):
+            extended = str(r["extended"]).strip().lower() in ("true", "1", "yes")
+        elif "day_chg_pct" in lv.columns and pd.notna(r.get("day_chg_pct")):
+            extended = float(r["day_chg_pct"]) >= 8.0
+        else:
+            extended = False
+        chg = (f" ({float(r['day_chg_pct']):+.2f}%)"
+               if "day_chg_pct" in lv.columns and pd.notna(r.get("day_chg_pct")) else "")
         s = make_signal(sym, score.get(sym, 50), float(r["swing_entry_trigger"]),
                         float(r["swing_sl"]), float(r["swing_t1"]), float(r["swing_t2"]),
                         profile, setup="Swing", extended=extended,
                         trigger=f"close above {float(r['swing_entry_trigger']):.2f} with volume; "
                                 "recheck gap at open",
                         reason=f"Active-scanner overlap {overlap.get(sym, 0)}; RSI {r['rsi14']}; "
-                               f"Friday close {r['close']} ({r['day_chg_pct']:+.2f}%).")
+                               f"previous close {r['close']}{chg}.")
         signals.append(s)
         quantities[sym] = sizing_table(float(r["swing_entry_trigger"]),
                                        float(r["swing_sl"]), profile)[1]["quantity"]
     return signals, quantities
 
 def cmd_sample(_args) -> int:
-    results = ingest.from_long_csv(ROOT / "data/sample/scanner_results_2026-12-18.csv")
+    """Bundled dated sample: every symbol/verdict derives from the sample
+    scanner-results file + levels file at runtime — nothing hardcoded."""
+    sample = ROOT / "data/sample/scanner_results_2026-12-18.csv"
+    results = ingest.from_long_csv(sample)
     levels = pathlib.Path.home() / "workspace/chartink-scanners/results/common_stock_levels.csv"
-    profile, scanners, ranked = _pipeline(results, _snapshots_from_levels(levels))
+    snapshots = _snapshots_from_levels(levels)
+    profile, scanners, ranked = _pipeline(results, snapshots)
     signals, quantities = _signals_from_levels(levels, ranked, profile)
+    top = candidate_symbols(ranked, limit=5)
+    extended = []
+    if levels.exists():
+        lv = pd.read_csv(levels)
+        if "day_chg_pct" in lv.columns:
+            extended = [str(r["symbol"]) for _, r in lv.iterrows()
+                        if pd.notna(r.get("day_chg_pct")) and float(r["day_chg_pct"]) >= 8.0
+                        and str(r["symbol"]) in set(ranked["symbol"])]
+    verdict = ("_Draft verdict (derived from sample data): conditional only. "
+               + (f"Top-ranked candidates: {', '.join(top)}. " if top else "NO QUALIFYING SETUP. ")
+               + (f"Extended, do not chase: {', '.join(extended)}. " if extended else "")
+               + "Confirm gap/triggers after 09:15 IST; sample data is dated, not live._")
     ctx = {
-        "market_overview": ("_Draft from Friday 18 Dec 2026 close (see "
-                            "`docs/reports/selected-stocks-analysis-2026-12-20.md`): "
-                            "NIFTY 25,728.55 (+0.27% Fri, -0.75% week), BANK NIFTY 63,909.60 "
-                            "(+0.52%), VIX 13.39, FII ~+Rs4,126cr provisional. Monday GIFT NIFTY, "
-                            "gap and breadth pending — do not trade this draft as live._"),
-        "trend": {s: "uptrend (Fri close)" for s in profile["permanent_watchlist"]},
+        "market_overview": ("_Draft from bundled sample scanner results "
+                            f"({sample.name}); market overview pending research step — "
+                            "do not trade this draft as live._"),
+        "discovery_source": f"bundled sample {sample.name}",
+        "discovery_timestamp": "2026-12-18",
         "quantities": quantities,
-        "verdict": ("_Draft verdict: conditional only. Best swing BANKBARODA, best intraday "
-                    "GROWW above trigger holding VWAP; avoid chasing BSE (+9.21% Fri). "
-                    "Confirm gap/triggers after 09:15 IST Mon 21 Dec; 09:32 recheck scheduled._"),
+        "verdict": verdict,
     }
-    md = report_mod.generate_report("2026-12-21", ranked, profile["permanent_watchlist"],
-                                    scanners, signals, ctx, draft=True)
+    md = report_mod.generate_report("2026-12-21", ranked, scanners, signals, ctx, draft=True)
     out = ROOT / "reports/2026-12-21-premarket-draft.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md)
@@ -124,8 +164,10 @@ def cmd_report(args) -> int:
     signals, quantities = ([], {})
     if args.levels:
         signals, quantities = _signals_from_levels(pathlib.Path(args.levels), ranked, profile)
-    md = report_mod.generate_report(args.date, ranked, profile["permanent_watchlist"],
-                                    scanners, signals, {"quantities": quantities},
+    md = report_mod.generate_report(args.date, ranked, scanners, signals,
+                                    {"quantities": quantities,
+                                     "discovery_source": str(args.results),
+                                     "discovery_timestamp": args.date},
                                     draft=args.draft)
     out = ROOT / f"reports/{args.date}-premarket.md"
     out.write_text(md)

@@ -1,0 +1,15 @@
+{
+  "approved_source": "https://www.niftyindices.com/IndexConstituent/ind_nifty200list.csv",
+  "constituent_count": 200,
+  "file": "data/universe/nifty200.txt",
+  "file_created": "2026-12-20",
+  "last_successful_refresh": "2026-12-20T22:27:57+00:00",
+  "manual_additions": "none \u2014 script is sole writer",
+  "purpose": "NIFTY 200 index-constituent eligibility overlay (instrument universe data, not a preference list; no per-symbol treatment)",
+  "refresh_mechanism": "scripts/refresh_nifty200.py (fetch approved source, or --from-file manual import of official CSV); sole writer, atomic replace, count-validated",
+  "sha256": "011c458707f63f6c1ec807f96b6168dd67f6c20fa857b3191e56e5260de521d3",
+  "source": "https://www.niftyindices.com/IndexConstituent/ind_nifty200list.csv",
+  "source_note": "Original V1 file (2026-12-20, source unrecorded) verified identical (SHA-256) to official constituent list on first governed refresh.",
+  "stale_policy": "loader warns (config filters.universe_stale_policy=warn, universe_max_age_days) when metadata missing/unverified/stale; never silently substitutes another list; refresh failure leaves file untouched and records MANUAL_REQUIRED",
+  "status": "OK"
+}

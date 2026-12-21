@@ -9,12 +9,12 @@ market_open: "09:15"
 market_close: "15:30"
 first_check_after_open_minutes: 5        # first tick ~09:20, after first 5-min candle
 
-scope: market_wide   # full market analysis, NOT only the watchlist/common stocks
+scope: market_wide   # full market analysis; candidates discovered dynamically
 market_analysis:
   indices: [NIFTY_50, BANK_NIFTY, NIFTY_MIDCAP_100, NIFTY_SMALLCAP_100, INDIA_VIX]
   breadth: true                 # advance/decline, % above VWAP/EMA where data allows
   sectors: true                 # sector leaders/laggards, rotation vs previous tick/day
-  top_movers: 10                # gainers/losers + volume shockers, NIFTY 200 filtered
+  top_movers: 10                # gainers/losers + volume shockers, uniform liquidity/quality gates (NIFTY 200 overlay only)
   scanner_refresh:
     intraday_scanners_every_tick: true    # SC01/SC03-style intraday scans
     full_20_scanner_consensus: every_30_min  # heavier; configurable: every_tick | every_15_min | every_30_min | hourly
@@ -22,10 +22,20 @@ market_analysis:
   regime_classification: true   # strongly/moderately bullish, sideways, bearish + change alerts
   global_cues_on_change: true   # GIFT NIFTY/USDINR/crude/gold only if materially moved
 
-watchlist:  # always included inside the market analysis, never the only scope
-  permanent: [GROWW, BSE, KALYANKJIL, BANKBARODA, MEESHO]
+# Dynamic tracking: top-ranked eligible candidates in rank order, new
+# scanner entrants added automatically, candidates removed when
+# eligibility/tracking conditions fail. Open paper positions and
+# authorised events are tracked separately under their own limits and
+# never displace ranked candidates. NO symbol lists in config — limits
+# and rules only (21 Dec 2026 dynamic-universe governance).
+tracking:
   include_top_consensus_from_premarket: true
-  max_tracked_symbols: 25
+  selection: rank_order
+  max_tracked_candidate_symbols: 25
+  max_position_symbols: 25
+  max_event_symbols: 25
+  add_new_scanner_entrants: true
+  remove_on_eligibility_failure: true
 
 delivery:
   mode: digest_15_min           # the user chose 15-min digest 20 Dec 2026; configurable:

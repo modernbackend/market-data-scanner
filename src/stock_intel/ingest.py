@@ -85,7 +85,7 @@ def fetch_public_scanner_page(url: str, scanner_id: str, detected_at: str,
         if e.code in (403, 429):
             raise ProviderBlocked(f"{url}: HTTP {e.code} — stopping Chartink fetch for this run; use CSV export instead") from e
         raise
-    # Chartink stock links look like /stocks/RELIANCE.html or similar; keep it
+    # Chartink stock links look like /stocks/SYNTHCO.html or similar; keep it
     # conservative and require at least one hit, else fail loudly.
     syms = sorted(set(re.findall(r"/stocks/([A-Z0-9&.\-]{2,20})\.html", html)))
     if not syms:

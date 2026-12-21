@@ -1,7 +1,7 @@
 # Audited scanner set — merged 20 Dec 2026.
 # Audit summary: docs/scanner-audit-2026-12-20.md
-# Seed-10 exact conditions: chartink-scanners/scanner-conditions.md
-# Seed-10 backtest evidence: docs/reports/chartink-scanners-analysis.md
+# Seed-10 exact conditions: ~/workspace/chartink-scanners/scanner-conditions.md
+# Seed-10 backtest evidence: ~/workspace/your_files/chartink-scanners-analysis.md
 #
 # Final active set = 20 enabled scanners:
 #   ema_trend 3, rsi_momentum 3, volume_breakout 3, price_breakout 3,
@@ -219,8 +219,10 @@ scanners:
     backtest_evidence: "Swing 2023-2026 +24.0%; negative 2025-26. Matched 0 stocks Fri 18 Dec 2026."
 
   # ---- Audited additions, 20 Dec 2026 (snapshot: Fri 18 Dec 2026 session) ----
-  # All segment=cash (broad universe) unless stated; NIFTY 200 + liquidity
-  # overlay is mandatory. loves = popularity only, never performance.
+  # All segment=cash (broad universe) unless stated; segment labels are
+  # scanner definitions (discovery sources), not eligibility gates.
+  # Uniform liquidity/quality gates in filters.py; NIFTY 200 overlay only.
+  # loves = popularity only, never performance.
   # No page showed profitability backtest stats (pass-count history only).
   - id: SC11
     name: "9 EMA crossover 21 EMA"
@@ -372,7 +374,7 @@ scanners:
     snapshot_result_count: 19
     conditions_summary: "Within 5% of 200-day high with consolidation (pre-breakout)."
     flags: ["pre-breakout - no breakout confirmation yet", "ETFs included", "broad cash universe - overlay required", "0 loves - no community validation"]
-    notes: "Watchlist builder, not a trigger; needs breakout + volume confirmation downstream."
+    notes: "Candidate-discovery builder, not a trigger; needs breakout + volume confirmation downstream."
     backtest_evidence: "None independently verifiable; page shows pass-count history only."
   - id: SC19
     name: "Stocks in 3-day pullback in uptrend"
