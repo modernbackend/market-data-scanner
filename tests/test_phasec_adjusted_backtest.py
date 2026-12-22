@@ -145,3 +145,9 @@ def test_06_train_test_partition_is_chronological_and_disjoint():
         assert train.empty or (train["signal_date"] < test_start).all(), train
         assert test.empty or (test["signal_date"] >= test_start).all(), test
         assert set(train.index).isdisjoint(set(test.index))
+
+if __name__ == "__main__":
+    for name, fn in sorted(list(globals().items())):
+        if name.startswith("test_"):
+            fn(); print("PASS", name)
+    print("6/6 PASS")
