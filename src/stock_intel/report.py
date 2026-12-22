@@ -73,7 +73,19 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
     L.append("## Section D — Top Stock Analysis")
     L.append(ctx.get("top_analysis",
                      "_Pending research step: per-stock technicals (EMA20/50/100/200, RSI, MACD, "
-                     "relative volume, S/R, pivots, RS), fundamentals and dated news with sources._"))
+                     "relative volume, S/R, pivots, RS) with sources._"))
+    # Fundamentals/news: UNAVAILABLE until a real source supplies them;
+    # never neutral-filled or invented (Phase 1 safety).
+    fund_status = "UNAVAILABLE"
+    news_status = "UNAVAILABLE"
+    if not ranked.empty:
+        if "fundamentals_status" in ranked and (ranked["fundamentals_status"] == "AVAILABLE").any():
+            fund_status = "AVAILABLE (sourced)"
+        if "news_status" in ranked and (ranked["news_status"] == "AVAILABLE").any():
+            news_status = "AVAILABLE (sourced)"
+    L.append(f"_Fundamentals: {fund_status}. News: {news_status}. "
+             "Unavailable components are excluded from scoring; scores are "
+             "renormalised over covered weights only (see Coverage in Section C)._")
     L.append("")
     # E — candidate universe & exclusions, entirely from discovery data.
     L.append("## Section E — Candidate Universe, Exclusions & Data Quality")

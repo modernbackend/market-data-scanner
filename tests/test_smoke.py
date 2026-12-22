@@ -128,9 +128,12 @@ def test_signal_rr_gate_t1_1_5_t2_2():
     # T1 short: 1.4R / 3.0R -> WAIT
     t1short = make_signal("X", 90, 100, 95, 107, 115, profile, confirmed=True)
     assert t1short.classification == "WAIT" and "T1 1.4R" in t1short.notes[0]
-    # Missing T2 -> WAIT
-    not2 = make_signal("X", 90, 100, 95, 107.5, None, profile, confirmed=True)
-    assert not2.classification == "WAIT" and not2.target2_r is None
+    # Missing T2 -> rejected (Phase 1 safety: geometry validation)
+    try:
+        make_signal("X", 90, 100, 95, 107.5, None, profile, confirmed=True)
+        raise AssertionError("missing T2 must raise ValueError")
+    except ValueError:
+        pass
     # Short-side mirror: entry 100, SL 105, T1 92.5 = 1.5R, T2 87.5 = 2.5R
     short_ok = make_signal("X", 90, 100, 105, 92.5, 87.5, profile,
                            direction="Bearish", confirmed=True)
