@@ -129,6 +129,7 @@ history only). Seed-10 exact conditions:
 | **Chartink** | Public scanner pages, Copy/CSV/Excel export, ~5-min delayed free data | **No public API was found at audit (20 Dec 2026).** Premium adds realtime data/alerts (~₹780/mo then). No login automation, no credential use, no bypassing access controls. Optional polite public-page fetch exists in `ingest.py` (slow, unauthenticated, fails loudly, stops on 403/429) — **manual CSV export from the public page is the sanctioned, reliable path.** Saving scans/alerts/realtime needs a Chartink account/premium (the user's decision, not automated here). |
 | **Broker / market-data APIs** (optional upgrade) | Intraday + historical OHLCV, quotes | e.g. Upstox, Zerodha Kite Connect, Dhan, Fyers — each needs the user's own account, API keys via secure vault, and their rate limits respected (stop provider scope on 429). Not required for the core pipeline; cached daily data already powers indicators/backtests. |
 | **NSE/BSE published data** | Bhavcopy EOD, delivery %, corporate announcements, FII/DII, holiday calendar | Public downloads; formats/URLs change and direct CSVs sometimes 403 — treat fetch failures as reportable gaps, never fabricate. Delivery % currently comes from secondary NSE-EOD reproductions; verify against NSE bhavcopy before relying on it. |
+| **Yahoo Finance / yfinance** (Phase A, opt-in) | Historical/intraday OHLCV, delayed quotes, NIFTY 50 benchmark (`^NSEI`) | **Tier-3 unofficial delayed, no SLA.** Off by default (`yfinance.enabled: false`); `cli report --yfinance` enables one run. Adjusted OHLC via adjclose ratio, SQLite cache, throttle/backoff, 403/429 hard stop, failures raise + warn (no silent fallback), discrepancy vs stored EOD flagged. See `docs/phaseA-yfinance.md`. |
 | **News / fundamentals** | Results, shareholding, catalysts | Research step with dated, linked sources (exchange filings first, then reputable financial press). No scraping behind paywalls/logins. Fundamentals/news scores are inputs to `ranking.py`, supplied by that step — the code never invents them. |
 
 Known data gaps: delivery % reliability, pledge % reconciliation for some
@@ -367,3 +368,25 @@ Scheduling/delivery: repo-based Muse cron jobs outside git
 (`repo-premarket-report` Mon–Fri 08:30 IST, `repo-intraday-monitor`
 5-min ticks/15-min digest, WhatsApp delivery); no secrets in repo —
 none are needed (public data, manual execution, no broker).
+
+## Phase 3 — proof + BSE EOD refresh (22 Dec 2026)
+Same-code swing backtest (`backtest.run_swing_backtest`, CLI
+`backtest-swing`): live `swing_levels`/`make_signal`/caps/sizing,
+partial 50% at T1, stop to entry, trail to T2, itemised Indian
+delivery charges + slippage (config `charges:`), train/untouched-test
+split, equal-weight universe proxy benchmark. Result: negative in
+both periods (97 trades, PF 0.64) — rules not proven; see
+`docs/reports/phase3-proof-report.md`. Paper-trade log
+(`logs/paper_trades.csv`) is automatic from `cli report`, idempotent,
+partial exits + net P&L + scanner IDs/regime; `cli paper-performance`.
+Daily BSE EOD refresh: `scripts/refresh_bse_eod.py` /
+`cli eod-refresh-bse` (idempotent, failure = WARNING + untouched
+data); proposed schedule Mon–Fri 19:30 IST, no secrets needed.
+
+## Phase A — yfinance tier-3 provider (22 Dec 2026)
+`YFinanceProvider` (unofficial delayed, opt-in, off by default) +
+sourced NSE holiday calendar (`config/nse_holidays.json`, official
+2026 CM list) + NIFTY 50 (`^NSEI`) benchmark feeding regime/RS and
+ranking's RS component via date-aligned `rs_vs_bench_pp`. Details:
+`docs/phaseA-yfinance.md`; report: `docs/reports/phaseA-report.md`;
+offline tests: `PYTHONPATH=src python3 tests/test_phaseA_yfinance.py`.

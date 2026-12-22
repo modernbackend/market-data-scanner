@@ -5,6 +5,25 @@ V1 production behaviour (scanners, ranking, risk 0.75%/max 5, Sections
 A–H, schedules) is preserved unless an entry explicitly says otherwise.
 Universe architecture and R:R gate corrected/decided 21 Dec 2026 (below).
 
+## Phase 3 — proof + BSE EOD refresh (22 Dec 2026)
+- Same-code swing backtest net of itemised delivery charges/slippage,
+  train/untouched-test split: negative both periods (97 trades,
+  PF 0.64, -15.9% on capital) — no profitability claimed.
+- Paper-trade log automatic + idempotent, partial exits, net P&L.
+- Daily BSE EOD refresh script/CLI; bars brought current to
+  2026-12-21. Report: docs/reports/phase3-proof-report.md.
+
+## Phase A — yfinance tier-3 provider + calendar + benchmark RS (22 Dec 2026)
+- YFinanceProvider (unofficial delayed, opt-in off by default): dynamic
+  .NS/.BO mapping, adjclose-ratio adjusted OHLC, SQLite cache,
+  throttle/backoff, 403/429 hard stop, failure = raise + warning, no
+  silent fallback; quality drops counted; discrepancy vs stored EOD
+  flagged above data_quality.yfinance_discrepancy_pct (1.0%).
+- NSE calendar from sourced official 2026 holiday file
+  (config/nse_holidays.json); ^NSEI benchmark label wired into
+  regime/RS and CLI snapshots/ranking coverage. Docs:
+  docs/phaseA-yfinance.md; report: docs/reports/phaseA-report.md.
+
 ## Phase 2 — end-to-end repo run (22 Dec 2026)
 - Code-calculated swing levels (approved rules, config-driven);
   cli report runs without levels file. Chartink parser fixed to real
