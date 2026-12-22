@@ -280,6 +280,47 @@ class IndianCostModel:
     stamp_intraday_pct_buy_side: float = 0.003
     gst_pct: float = 18.0                  # on brokerage+exchange+SEBI
     slippage_pct_per_side: float = 0.03    # matches V1 profile default
+    dp_charge_inr: float = 15.34           # delivery sell only, per scrip
+                                           # per sell day (Phase B; intraday
+                                           # square-off has no DP debit)
+
+    @classmethod
+    def from_profile(cls, profile: dict | None, *,
+                     segment: str = "delivery") -> "IndianCostModel":
+        """Build from config/profile.yaml charges sections (Phase 3
+        delivery `charges:` + Phase B `charges_intraday:`), so sizer,
+        simulator and backtester share one rate source. Missing keys
+        keep documented defaults; rates are estimates to verify against
+        the broker contract note / exchange circulars."""
+        profile = profile or {}
+        d = profile.get("charges") or {}
+        i = profile.get("charges_intraday") or {}
+        kw = dict(segment=segment)
+        if segment == "intraday":
+            kw.update(
+                brokerage_pct_per_side=i.get("brokerage_pct", 0.03),
+                brokerage_flat_per_side_inr=i.get("brokerage_cap_inr", 20),
+                stt_intraday_pct_sell_side=i.get("stt_pct_sell", 0.025),
+                stamp_intraday_pct_buy_side=i.get("stamp_duty_pct_buy", 0.003),
+                exchange_txn_pct_per_side=i.get("exchange_txn_pct", 0.00297),
+                sebi_pct_per_side=i.get("sebi_pct", 0.0001),
+                gst_pct=i.get("gst_pct", 18),
+                dp_charge_inr=0.0,
+                slippage_pct_per_side=i.get(
+                    "slippage_pct_per_side",
+                    d.get("slippage_pct_per_side", 0.05)))
+        else:
+            kw.update(
+                brokerage_pct_per_side=d.get("brokerage_pct", 0.03),
+                brokerage_flat_per_side_inr=d.get("brokerage_cap_inr", 20),
+                stt_delivery_pct_each_side=d.get("stt_pct_buy", 0.1),
+                stamp_delivery_pct_buy_side=d.get("stamp_duty_pct_buy", 0.015),
+                exchange_txn_pct_per_side=d.get("exchange_txn_pct", 0.00375),
+                sebi_pct_per_side=d.get("sebi_pct", 0.0001),
+                gst_pct=d.get("gst_pct", 18),
+                dp_charge_inr=d.get("dp_charge_inr", 15.34),
+                slippage_pct_per_side=d.get("slippage_pct_per_side", 0.05))
+        return cls(**kw)
 
     def _brokerage(self, turnover: float) -> float:
         return min(self.brokerage_flat_per_side_inr,
@@ -302,10 +343,14 @@ class IndianCostModel:
         sebi = (buy_t + sell_t) * self.sebi_pct_per_side / 100
         gst = (brokerage + exchange + sebi) * self.gst_pct / 100
         slippage = (buy_t + sell_t) * self.slippage_pct_per_side / 100
-        total = brokerage + stt + exchange + sebi + stamp + gst + slippage
+        dp = self.dp_charge_inr if (self.segment != "intraday"
+                                    and sell_t > 0) else 0.0
+        total = (brokerage + stt + exchange + sebi + stamp + gst
+                 + slippage + dp)
         parts = {"brokerage_inr": brokerage, "stt_inr": stt,
                  "exchange_txn_inr": exchange, "sebi_fee_inr": sebi,
                  "stamp_duty_inr": stamp, "gst_inr": gst,
+                 "dp_charge_inr": dp,
                  "slippage_inr": slippage}
         return {**{k: round(v, 2) for k, v in parts.items()},
                 "total_inr": round(total, 2),

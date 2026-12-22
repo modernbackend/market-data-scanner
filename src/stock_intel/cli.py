@@ -626,6 +626,39 @@ def cmd_paper_performance(_args) -> int:
                      indent=2, default=str))
     return 0
 
+def _read_intraday_csv(path):
+    """CSV ts,open,high,low,close,volume (IST) -> list[india.Bar]."""
+    import datetime as dt
+    from .india import IST, Bar
+    df = pd.read_csv(path)
+    bars = []
+    for _, r in df.iterrows():
+        ts = dt.datetime.fromisoformat(str(r["ts"]))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=IST)
+        bars.append(Bar(ts=ts, open=float(r["open"]), high=float(r["high"]),
+                        low=float(r["low"]), close=float(r["close"]),
+                        volume=float(r.get("volume") or 0)))
+    return bars
+
+def cmd_daytrade_orb(args) -> int:
+    import datetime as dt, json
+    from .daytrade import orb_timer
+    from .india import now_ist
+    now = dt.datetime.fromisoformat(args.now) if args.now else now_ist()
+    out = orb_timer(args.symbol, _read_intraday_csv(args.bars), now=now,
+                    profile=load_profile())
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+def cmd_daytrade_replay(args) -> int:
+    import json
+    from .daytrade import time_machine
+    out = time_machine(args.symbol, _read_intraday_csv(args.bars),
+                       profile=load_profile())
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="stock_intel")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -670,6 +703,13 @@ def main(argv=None) -> int:
     q = sub.add_parser("eod-refresh-bse")
     q.add_argument("--target"); q.add_argument("--db"); q.add_argument("--raw-dir")
     sub.add_parser("paper-performance")
+    for name in ("daytrade-orb", "daytrade-replay"):
+        q = sub.add_parser(name)
+        q.add_argument("--symbol", required=True)
+        q.add_argument("--bars", required=True,
+                       help="CSV ts,open,high,low,close,volume (IST 5m)")
+        if name == "daytrade-orb":
+            q.add_argument("--now", help="ISO IST datetime; default now")
     q = sub.add_parser("analytics-shadow")
     q.add_argument("--as-of", required=True); q.add_argument("--db")
     q.add_argument("--out")
@@ -682,7 +722,9 @@ def main(argv=None) -> int:
             "analytics-shadow": cmd_analytics_shadow,
             "backtest-swing": cmd_backtest_swing,
             "eod-refresh-bse": cmd_eod_refresh_bse,
-            "paper-performance": cmd_paper_performance}[args.cmd](args)
+            "paper-performance": cmd_paper_performance,
+            "daytrade-orb": cmd_daytrade_orb,
+            "daytrade-replay": cmd_daytrade_replay}[args.cmd](args)
 
 if __name__ == "__main__":
     sys.exit(main())
