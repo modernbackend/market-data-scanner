@@ -1,0 +1,111 @@
+{
+  "exchange": "NSE",
+  "segment": "CM (capital market)",
+  "source": "NSE official holiday-master API (trading holidays), CM segment",
+  "source_url": "https://www.nseindia.com/api/holiday-master?type=trading",
+  "retrieved_at": "2026-12-22",
+  "status": "SOURCED_2026_ONLY",
+  "notes": "Retrieved in one polite request on 2026-12-22 (HTTP 200). Covers calendar year 2026 only; refresh from the same official source for later years and verify before relying on it. Weekend entries are retained as published; the calendar treats weekends as non-trading regardless. Special sessions (e.g. Muhurat) are not modelled. BSE holidays are not asserted from this file.",
+  "holidays": [
+    {
+      "date": "2026-01-15",
+      "name": "Municipal Corporation Election - Maharashtra",
+      "weekday": "Thursday"
+    },
+    {
+      "date": "2026-01-26",
+      "name": "Republic Day",
+      "weekday": "Monday"
+    },
+    {
+      "date": "2026-02-15",
+      "name": "Mahashivratri",
+      "weekday": "Sunday"
+    },
+    {
+      "date": "2026-03-03",
+      "name": "Holi",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-03-21",
+      "name": "Id-Ul-Fitr (Ramadan Eid)",
+      "weekday": "Saturday"
+    },
+    {
+      "date": "2026-03-26",
+      "name": "Shri Ram Navami",
+      "weekday": "Thursday"
+    },
+    {
+      "date": "2026-03-31",
+      "name": "Shri Mahavir Jayanti",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-04-03",
+      "name": "Good Friday",
+      "weekday": "Friday"
+    },
+    {
+      "date": "2026-04-14",
+      "name": "Dr. Baba Saheb Ambedkar Jayanti",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-05-01",
+      "name": "Maharashtra Day",
+      "weekday": "Friday"
+    },
+    {
+      "date": "2026-05-28",
+      "name": "Bakri Id",
+      "weekday": "Thursday"
+    },
+    {
+      "date": "2026-06-26",
+      "name": "Muharram",
+      "weekday": "Friday"
+    },
+    {
+      "date": "2026-08-15",
+      "name": "Independence Day",
+      "weekday": "Saturday"
+    },
+    {
+      "date": "2026-09-14",
+      "name": "Ganesh Chaturthi",
+      "weekday": "Monday"
+    },
+    {
+      "date": "2026-10-02",
+      "name": "Mahatma Gandhi Jayanti",
+      "weekday": "Friday"
+    },
+    {
+      "date": "2026-10-20",
+      "name": "Dussehra",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-11-08",
+      "name": "Diwali Laxmi Pujan*",
+      "weekday": "Sunday"
+    },
+    {
+      "date": "2026-11-10",
+      "name": "Diwali-Balipratipada",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-11-24",
+      "name": "Prakash Gurpurb Sri Guru Nanak Dev",
+      "weekday": "Tuesday"
+    },
+    {
+      "date": "2026-12-25",
+      "name": "Christmas",
+      "weekday": "Friday"
+    }
+  ]
+}

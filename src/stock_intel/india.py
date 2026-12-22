@@ -84,6 +84,54 @@ class MarketCalendar:
 
 DEFAULT_CALENDAR = MarketCalendar()
 
+# --- Sourced holiday file (Phase A) -------------------------------------------
+# config/nse_holidays.json carries the official NSE trading-holiday list
+# (CM segment) with source attribution and retrieval date. It is data, not
+# code constants: refresh it from the official source per year. If the file
+# is missing/unparseable the calendar falls back to KNOWN_HOLIDAYS only and
+# says so via load_holiday_file()["status"] -- holidays are never invented.
+
+def _holiday_file_path(path=None):
+    import pathlib
+    if path is not None:
+        return pathlib.Path(path)
+    return pathlib.Path(__file__).resolve().parents[2] / "config" / "nse_holidays.json"
+
+
+def load_holiday_file(path=None) -> dict:
+    """Holiday-file metadata + entries. Missing/bad file -> explicit
+    UNAVAILABLE status with only the seeded known holiday, never a
+    fabricated list."""
+    import json
+    p = _holiday_file_path(path)
+    try:
+        data = json.loads(p.read_text())
+        holidays = data["holidays"]
+        for h in holidays:
+            _dt.date.fromisoformat(h["date"])  # validate, raise if bad
+        return data
+    except Exception as exc:
+        return {"status": "UNAVAILABLE",
+                "source": "",
+                "detail": f"holiday file {p} unreadable ({exc}); "
+                          "only seeded known holidays applied",
+                "holidays": [{"date": d.isoformat(), "name": "Christmas"}
+                             for d in sorted(KNOWN_HOLIDAYS)]}
+
+
+def load_market_calendar(path=None) -> MarketCalendar:
+    """MarketCalendar from the sourced holiday file (IST 09:15-15:30)."""
+    data = load_holiday_file(path)
+    holidays = frozenset(_dt.date.fromisoformat(h["date"])
+                         for h in data["holidays"]) | KNOWN_HOLIDAYS
+    return MarketCalendar(holidays=holidays)
+
+
+def is_trading_day(day: _dt.date, calendar: MarketCalendar | None = None) -> bool:
+    """Weekday and not an NSE holiday (sourced file by default)."""
+    cal = calendar if calendar is not None else load_market_calendar()
+    return cal.is_trading_day(day)
+
 
 def tick_round(price: float, tick: float = DEFAULT_TICK_INR,
                mode: str = "nearest") -> float:
