@@ -1,6 +1,6 @@
 # Phase B — India day-trade modules
 
-Status: planning scaffold only. No Phase B implementation or test claims are made in this commit.
+Status: implemented 22 Dec 2026 on this branch (same PR #8); see docs/reports/phaseB-report.md. Originally a planning scaffold.
 
 ## Scope
 1. Staged scanner: instrument master and liquidity pre-filter, discovery candidates, then fetch 5-minute provider bars only for selected top-N candidates. Reuse existing instrument, provider, and scanner modules.
@@ -24,4 +24,4 @@ Status: planning scaffold only. No Phase B implementation or test claims are mad
 - Run the full offline regression suite and report actual output.
 - Inspect changed paths to confirm Phase A / Phase 3 owned files remain untouched.
 
-This scaffold is not evidence that implementation or validation has been completed.
+Implementation evidence and still-unverified items: docs/reports/phaseB-report.md.

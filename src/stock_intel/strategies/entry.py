@@ -23,6 +23,7 @@ ALLOWED_TIMEFRAMES_MIN = (1, 5, 15)
 class EntryConfig:
     timeframe_min: int = 5
     volume_confirm_mult: float = 1.5
+    volume_required: bool = True   # False: volume reported, not gating
     buffer_ticks: int = 1                 # close must clear level + n ticks
     tick_inr: float = DEFAULT_TICK_INR
     # IST windows where no new intraday entry is confirmed (configurable).
@@ -155,12 +156,19 @@ def evaluate_entry(symbol: str, bars, level: float, *,
         prior = [b.volume for b in done[-11:-1]]
         baseline = sum(prior) / len(prior) if prior else None
     if not baseline:
-        out.status = "WAIT"
-        out.reasons.append("breakout close confirmed but volume baseline "
-                           "unavailable: volume confirmation unknown, WAIT")
-        return out
-    out.rel_volume = round(last.volume / baseline, 2)
-    if last.volume < cfg.volume_confirm_mult * baseline:
+        if cfg.volume_required:
+            out.status = "WAIT"
+            out.reasons.append("breakout close confirmed but volume "
+                               "baseline unavailable: volume confirmation "
+                               "unknown, WAIT")
+            return out
+        out.reasons.append("volume check disabled by config; baseline "
+                           "unavailable, volume not assessed")
+        baseline = None
+    if baseline:
+        out.rel_volume = round(last.volume / baseline, 2)
+    if baseline and cfg.volume_required and \
+            last.volume < cfg.volume_confirm_mult * baseline:
         out.status = "WAIT"
         out.reasons.append(
             f"close {last.close:.2f} above trigger {trigger:.2f} but volume "
@@ -172,5 +180,8 @@ def evaluate_entry(symbol: str, bars, level: float, *,
     out.reasons.append(
         f"completed {cfg.timeframe_min}m candle closed {last.close:.2f} "
         f"above trigger {trigger:.2f} with volume {out.rel_volume}x "
-        "baseline (trigger condition met; manual decision only)")
+        "baseline (trigger condition met; manual decision only)"
+        if out.rel_volume is not None else
+        f"above trigger {trigger:.2f} (volume check disabled; "
+        "trigger condition met; manual decision only)")
     return out

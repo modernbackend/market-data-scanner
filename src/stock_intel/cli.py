@@ -5,6 +5,7 @@
   ingest-export     --file export.csv --scanner SC05 --date 2026-12-21
   ingest-paste      --file paste.txt --date 2026-12-21
   report            --date YYYY-MM-DD [--results long.csv] [--levels levels.csv]
+                    [--yfinance]  opt-in tier3 unofficial delayed fetch
   performance       prediction-vs-actual summary from logs/predictions.csv
   instruments       build ISIN instrument master (V2 Phase 1; does not change
                     live report universe): --nse EQUITY_L.csv [--bse file.csv]
@@ -29,7 +30,8 @@ from . import aggregate as agg_mod, filters as filt, ingest, ranking, report as 
 from .config import ROOT, load_profile, load_scanners, scanner_index, load_universe
 from .signals import make_signal, swing_levels
 from .risk import sizing_table, apply_portfolio_limits
-from .tracking import performance_report, append_predictions
+from .tracking import (performance_report, append_predictions,
+                       append_paper_trades, paper_performance)
 from . import instruments as inst_mod
 from .universes import candidate_symbols
 from . import eod as eod_mod, market_store as mstore
@@ -41,14 +43,34 @@ def _pipeline(results: pd.DataFrame, snapshots: dict | None = None):
     ranked = ranking.rank(agg, profile, snapshots)
     return profile, scanners, ranked
 
+def _rs_aligned(dates, closes, benchmark_close, period=63):
+    """Date-aligned excess return vs benchmark (pp), None if insufficient.
+    benchmark_close: pandas Series indexed by date (Phase A wiring)."""
+    if benchmark_close is None:
+        return None
+    bench = {d: float(v) for d, v in benchmark_close.items()}
+    common = [(c, bench[d]) for d, c in zip(dates, closes) if d in bench]
+    if len(common) <= period:
+        return None
+    (s_now, b_now), (s_then, b_then) = common[-1], common[-1 - period]
+    if not s_then or not b_then:
+        return None
+    return round(((s_now / s_then) - (b_now / b_then)) * 100, 3)
+
 def build_snapshots(levels_csv=None, results=None, symbols=None,
-                    market_db=None) -> dict:
+                    market_db=None, bars_by_symbol=None,
+                    benchmark_close=None, benchmark_label=None) -> dict:
     """Real price snapshots from real data only (Phase 1 bug 3).
     Sources, in increasing richness: scanner-results close/volume;
     levels-file fields (close/RSI/EMA/volume — only fields actually
-    present); EOD store bars -> indicators.snapshot. Missing fields
-    stay missing (NaN/None) with snapshot_source labelled; nothing is
-    fabricated (previously bars=252 was invented — removed)."""
+    present); EOD store bars -> indicators.snapshot; caller-supplied
+    bars_by_symbol (e.g. Phase A yfinance tier3 bars). When a labelled
+    benchmark_close series is supplied, rs_vs_bench_pp is computed
+    date-aligned from bars+benchmark and ranking coverage reflects the
+    RS component; without it RS stays missing (never invented).
+    Missing fields stay missing (NaN/None) with snapshot_source
+    labelled; nothing is fabricated (previously bars=252 was invented
+    — removed)."""
     import math, sqlite3
     from . import indicators
     out: dict[str, dict] = {}
@@ -108,7 +130,40 @@ def build_snapshots(levels_csv=None, results=None, symbols=None,
                 snap = indicators.snapshot(
                     g[["open", "high", "low", "close", "volume"]].reset_index(drop=True))
                 snap["snapshot_source"] = f"eod-store (last bar {g['trading_date'].iloc[-1]})"
+                if benchmark_close is not None:
+                    import datetime as _dt
+                    dates = [_dt.date.fromisoformat(str(d)[:10])
+                             for d in g["trading_date"]]
+                    snap["rs_vs_bench_pp"] = _rs_aligned(
+                        dates, list(g["close"]), benchmark_close)
+                    snap["benchmark_label"] = benchmark_label
                 out[str(sym)] = {**out.get(str(sym), {}), **snap}
+    if bars_by_symbol:
+        for sym, bars in bars_by_symbol.items():
+            if bars is None or not len(bars):
+                continue
+            if isinstance(bars, pd.DataFrame):
+                df = bars.tail(260).reset_index(drop=True)
+                dates = list(df["trading_date"]) if "trading_date" in df else []
+                closes = list(df["close"])
+                source = "caller-bars"
+            else:  # OHLCVBar list (e.g. yfinance tier3)
+                bars = sorted(bars, key=lambda b: b.trading_date)[-260:]
+                df = pd.DataFrame([{"open": b.open, "high": b.high,
+                                    "low": b.low, "close": b.close,
+                                    "volume": b.volume} for b in bars])
+                dates = [b.trading_date for b in bars]
+                closes = [b.close for b in bars]
+                source = bars[-1].source
+            if len(df) < 60:
+                continue
+            snap = indicators.snapshot(df)
+            snap["snapshot_source"] = f"{source} (last bar {dates[-1]})" if dates else source
+            if benchmark_close is not None:
+                snap["rs_vs_bench_pp"] = _rs_aligned(dates, closes,
+                                                     benchmark_close)
+                snap["benchmark_label"] = benchmark_label
+            out[str(sym)] = {**out.get(str(sym), {}), **snap}
     return out
 
 def _snapshots_from_levels(levels_csv: pathlib.Path) -> dict:
@@ -301,13 +356,80 @@ def cmd_ingest(args) -> int:
     print(f"ingested {len(df)} rows -> {out}")
     return 0
 
+def _yfinance_snapshots_input(args, symbols, profile):
+    """Phase A opt-in live fetch (tier3 unofficial delayed). Only runs
+    when --yfinance is passed or profile yfinance.enabled is true.
+    Returns (bars_by_symbol, benchmark_close, benchmark_label, notes);
+    failures are explicit UNAVAILABLE notes, never a silent fallback."""
+    import datetime as dt
+    cfg = profile.get("yfinance", {}) or {}
+    if not (getattr(args, "yfinance", False) or cfg.get("enabled")):
+        return None, None, None, []
+    from .yfinance_provider import (YFinanceProvider, compare_with_stored,
+                                    last_bar_calendar_check, resolve_benchmark)
+    from .market_data import OHLCVBar
+    end = dt.date.fromisoformat(args.date)
+    start = end - dt.timedelta(days=400)
+    cache = cfg.get("cache_path", "data/market/yfinance_cache.db")
+    provider = YFinanceProvider(
+        cache_path=ROOT / cache,
+        min_interval_seconds=float(cfg.get("min_interval_seconds", 1.0)),
+        max_retries=int(cfg.get("max_retries", 2)),
+        backoff_base_seconds=float(cfg.get("backoff_base_seconds", 1.0)),
+        cache_ttl_hours=float(cfg.get("cache_ttl_hours", 12)))
+    notes = ["yfinance tier3 unofficial delayed fetch enabled for this run"]
+    bench_series, bench_label, bench_warn = resolve_benchmark(
+        provider, start=start, end=end)
+    notes += bench_warn
+    if bench_series is None:
+        notes.append("benchmark UNAVAILABLE; RS component not computed, "
+                     "ranking coverage reduced accordingly")
+    bars_by_symbol = provider.fetch_many(symbols, exchange="NSE",
+                                         start=start, end=end)
+    notes += provider.warnings
+    missing = [s for s in symbols if s not in bars_by_symbol]
+    if missing:
+        notes.append(f"yfinance bars UNAVAILABLE for {len(missing)} "
+                     f"symbol(s): {', '.join(missing[:10])}")
+    # Discrepancy vs stored EOD overlap + calendar check (flag, not hide).
+    disc_pct = float(profile.get("data_quality", {})
+                     .get("yfinance_discrepancy_pct", 1.0))
+    stored = load_bars(ROOT / "data/market/market_data.db",
+                       list(bars_by_symbol))
+    for sym, bars in bars_by_symbol.items():
+        chk = last_bar_calendar_check(bars, as_of=end)
+        if chk["status"] != "OK":
+            notes.append(f"{sym} last-bar calendar check: {chk}")
+        df = stored.get(sym)
+        if df is not None and len(df):
+            stored_bars = [OHLCVBar(
+                exchange="BSE",
+                trading_date=dt.date.fromisoformat(str(r.trading_date)[:10]),
+                open=r.open, high=r.high, low=r.low, close=r.close,
+                volume=r.volume, source="stored EOD",
+                retrieved_at=dt.datetime.now(dt.timezone.utc), symbol=sym)
+                for r in df.itertuples()]
+            cmp_ = compare_with_stored(bars, stored_bars,
+                                       discrepancy_pct=disc_pct)
+            if cmp_["status"] == "DISCREPANCY":
+                notes.append(f"{sym} DISCREPANCY vs stored EOD: {cmp_}")
+    return bars_by_symbol, bench_series, bench_label, notes
+
 def cmd_report(args) -> int:
     results = ingest.from_long_csv(args.results)
     levels = pathlib.Path(args.levels) if args.levels else None
+    profile0 = load_profile()
+    symbols = sorted(results["symbol"].unique())
+    yf_bars, bench_close, bench_label, yf_notes = _yfinance_snapshots_input(
+        args, symbols, profile0)
+    for note in yf_notes:
+        print(f"[yfinance] {note}")
     snapshots = build_snapshots(
         levels_csv=levels, results=results,
-        symbols=sorted(results["symbol"].unique()),
-        market_db=ROOT / "data/market/market_data.db")
+        symbols=symbols,
+        market_db=ROOT / "data/market/market_data.db",
+        bars_by_symbol=yf_bars, benchmark_close=bench_close,
+        benchmark_label=bench_label)
     profile, scanners, ranked = _pipeline(results, snapshots)
     signals, quantities = ([], {})
     open_positions = []
@@ -342,6 +464,19 @@ def cmd_report(args) -> int:
             "risk_reward": s.risk_reward, "confidence": s.confidence,
             "setup_score": s.setup_score, "strategy": "scanner-consensus",
         } for s in signals])
+        # Paper-trade log (Phase 3): automatic, idempotent by trade_key.
+        _scan = {r["symbol"]: r.get("scanners", "")
+                 for _, r in ranked.iterrows()}
+        append_paper_trades(ROOT / "logs/paper_trades.csv", [{
+            "signal_date": args.date, "symbol": s.symbol,
+            "scanner_ids": _scan.get(s.symbol, ""), "regime": "unknown",
+            "classification": s.classification, "strategy": "swing",
+            "entry": float(s.entry_zone), "stop_loss": s.stop_loss,
+            "target1": s.target1, "target2": s.target2,
+            "quantity": quantities.get(s.symbol, 0),
+        } for s in signals
+            if "BUY SETUP" in s.classification or "SELL SETUP" in s.classification
+            if quantities.get(s.symbol, 0) > 0], profile)
     print(f"report -> {out} ({len(ranked)} symbols, {len(signals)} conditional setups)")
     return 0
 
@@ -438,6 +573,92 @@ def cmd_analytics_shadow(args) -> int:
                      indent=2, default=str))
     return 0
 
+def cmd_backtest_swing(args) -> int:
+    """Phase 3 proof: same-code swing backtest over stored BSE bars."""
+    import datetime as dt, json, sqlite3
+    from .backtest import run_swing_backtest
+    profile = load_profile()
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    # Eligible-universe prefilter (point-in-time gates still applied in
+    # the backtest): equity-like series, enough history, ever-liquid.
+    bars = pd.read_sql(
+        "SELECT symbol, trading_date, open, high, low, close, volume "
+        "FROM ohlcv_bars WHERE exchange='BSE' AND symbol IS NOT NULL "
+        "AND symbol != '' AND close >= 50 "
+        "AND series IN ('A','B','T','X','XT','M','MT','Z','MS') "
+        "ORDER BY symbol, trading_date", con)  # equity groups; excl debt/ETF/govt
+    con.close()
+    by_symbol = {}
+    for sym, g in bars.groupby("symbol"):
+        if len(g) < 120:
+            continue
+        if g["volume"].rolling(20).mean().max() < 100000:
+            continue
+        by_symbol[str(sym)] = g.reset_index(drop=True)
+    capital = float(profile["capital_inr"]["default"])
+    res = run_swing_backtest(by_symbol, profile, capital=capital,
+                             test_start=args.test_start)
+    out = {k: res[k] for k in ("overall", "train", "test", "test_start",
+                               "benchmark", "excluded_ca_suspect_trades",
+                               "pending_unfilled_at_end", "notes")}
+    out["universe_symbols"] = len(by_symbol)
+    out["capital_inr"] = capital
+    if args.trades_out and len(res["trades"]):
+        res["trades"].to_csv(args.trades_out, index=False)
+        out["trades_out"] = args.trades_out
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+def cmd_eod_refresh_bse(args) -> int:
+    import datetime as dt, json
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    raw_dir = pathlib.Path(args.raw_dir) if args.raw_dir else ROOT / "data/raw"
+    target = dt.date.fromisoformat(args.target) if args.target else dt.date.today()
+    con = mstore.connect_market(db)
+    summary = eod_mod.refresh_bse_eod(con, raw_dir=raw_dir, target_date=target)
+    print(json.dumps(summary, indent=2, default=str))
+    return 0 if summary["status"] in ("OK", "UP_TO_DATE") else 1
+
+def cmd_paper_performance(_args) -> int:
+    import json
+    print(json.dumps(paper_performance(ROOT / "logs/paper_trades.csv"),
+                     indent=2, default=str))
+    return 0
+
+def _read_intraday_csv(path):
+    """CSV ts,open,high,low,close,volume (IST) -> list[india.Bar]."""
+    import datetime as dt
+    from .india import IST, Bar
+    df = pd.read_csv(path)
+    bars = []
+    for _, r in df.iterrows():
+        ts = dt.datetime.fromisoformat(str(r["ts"]))
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=IST)
+        bars.append(Bar(ts=ts, open=float(r["open"]), high=float(r["high"]),
+                        low=float(r["low"]), close=float(r["close"]),
+                        volume=float(r.get("volume") or 0)))
+    return bars
+
+def cmd_daytrade_orb(args) -> int:
+    import datetime as dt, json
+    from .daytrade import orb_timer
+    from .india import now_ist
+    now = dt.datetime.fromisoformat(args.now) if args.now else now_ist()
+    out = orb_timer(args.symbol, _read_intraday_csv(args.bars), now=now,
+                    profile=load_profile())
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+def cmd_daytrade_replay(args) -> int:
+    import json
+    from .daytrade import time_machine
+    out = time_machine(args.symbol, _read_intraday_csv(args.bars),
+                       profile=load_profile())
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="stock_intel")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -456,6 +677,10 @@ def main(argv=None) -> int:
                    help="CSV symbol,quantity,entry,stop_loss of existing open "
                         "positions; counted against portfolio caps")
     q.add_argument("--draft", action="store_true")
+    q.add_argument("--yfinance", action="store_true",
+                   help="opt-in Phase A tier3 unofficial delayed fetch "
+                        "(benchmark + discovered symbols); default off "
+                        "unless profile yfinance.enabled")
     sub.add_parser("performance")
     q = sub.add_parser("instruments")
     q.add_argument("--nse"); q.add_argument("--bse")
@@ -472,6 +697,19 @@ def main(argv=None) -> int:
     q.add_argument("--source-url"); q.add_argument("--db")
     q.add_argument("--status", default="FAILED",
                    choices=["FAILED", "BLOCKED", "PARTIAL"])
+    q = sub.add_parser("backtest-swing")
+    q.add_argument("--db"); q.add_argument("--test-start")
+    q.add_argument("--trades-out")
+    q = sub.add_parser("eod-refresh-bse")
+    q.add_argument("--target"); q.add_argument("--db"); q.add_argument("--raw-dir")
+    sub.add_parser("paper-performance")
+    for name in ("daytrade-orb", "daytrade-replay"):
+        q = sub.add_parser(name)
+        q.add_argument("--symbol", required=True)
+        q.add_argument("--bars", required=True,
+                       help="CSV ts,open,high,low,close,volume (IST 5m)")
+        if name == "daytrade-orb":
+            q.add_argument("--now", help="ISO IST datetime; default now")
     q = sub.add_parser("analytics-shadow")
     q.add_argument("--as-of", required=True); q.add_argument("--db")
     q.add_argument("--out")
@@ -481,7 +719,12 @@ def main(argv=None) -> int:
             "performance": cmd_performance, "instruments": cmd_instruments,
             "eod-ingest": cmd_eod_ingest, "eod-coverage": cmd_eod_coverage,
             "eod-record-failure": cmd_eod_record_failure,
-            "analytics-shadow": cmd_analytics_shadow}[args.cmd](args)
+            "analytics-shadow": cmd_analytics_shadow,
+            "backtest-swing": cmd_backtest_swing,
+            "eod-refresh-bse": cmd_eod_refresh_bse,
+            "paper-performance": cmd_paper_performance,
+            "daytrade-orb": cmd_daytrade_orb,
+            "daytrade-replay": cmd_daytrade_replay}[args.cmd](args)
 
 if __name__ == "__main__":
     sys.exit(main())
