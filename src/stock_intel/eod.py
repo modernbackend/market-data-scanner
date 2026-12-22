@@ -595,3 +595,46 @@ class CsvMarketDataProvider(MarketDataProvider):
         return [{"exchange": exchange, "symbol": b.symbol, "isin": b.isin,
                  "security_code": b.security_code}
                 for b in {x.identity_key: x for x in self._bars}.values()]
+
+def refresh_bse_eod(con, *, raw_dir, target_date: _dt.date,
+                    provider=None) -> dict:
+    """Daily BSE EOD refresh: fetch each missing weekday session in
+    (last_stored, target_date] from the official bhavcopy, one polite
+    request per date. Idempotent (stored dates never refetched; bar
+    storage dedupes by PK). Failure stops the refresh, leaves stored
+    data untouched, and returns an explicit WARNING — never evades,
+    never fabricates. Holidays: a weekday with no file fails the same
+    way and is reported; caller/scheduler decides retry next day.
+    """
+    provider = provider or BseEodProvider(con=con, raw_dir=raw_dir)
+    row = con.execute(
+        "SELECT MAX(trading_date) FROM ohlcv_bars WHERE exchange='BSE'"
+    ).fetchone()
+    last = row[0] if row else None
+    if last and last >= target_date.isoformat():
+        return {"status": "UP_TO_DATE", "last_stored": last,
+                "target_date": target_date.isoformat(), "fetched": []}
+    start = (_dt.date.fromisoformat(last) + _dt.timedelta(days=1)
+            if last else target_date)
+    missing, d = [], start
+    while d <= target_date:
+        if d.weekday() < 5:
+            missing.append(d)
+        d += _dt.timedelta(days=1)
+    fetched = []
+    for day in missing:
+        try:
+            summary = provider.fetch_eod(day, raw_dir=raw_dir)
+        except Exception as exc:  # ProviderUnavailable or transport
+            return {"status": "FAILED", "last_stored": last,
+                    "target_date": target_date.isoformat(),
+                    "fetched": fetched,
+                    "failed_date": day.isoformat(),
+                    "warning": f"WARNING: BSE EOD refresh failed for "
+                               f"{day.isoformat()} ({exc}); stored data "
+                               f"untouched, bars remain stale at {last}"}
+        fetched.append({"date": day.isoformat(),
+                        "trading_dates": summary.get("trading_dates", [])})
+        last = day.isoformat()
+    return {"status": "OK", "last_stored": last,
+            "target_date": target_date.isoformat(), "fetched": fetched}

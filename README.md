@@ -367,3 +367,17 @@ Scheduling/delivery: repo-based Muse cron jobs outside git
 (`repo-premarket-report` Mon–Fri 08:30 IST, `repo-intraday-monitor`
 5-min ticks/15-min digest, WhatsApp delivery); no secrets in repo —
 none are needed (public data, manual execution, no broker).
+
+## Phase 3 — proof + BSE EOD refresh (22 Dec 2026)
+Same-code swing backtest (`backtest.run_swing_backtest`, CLI
+`backtest-swing`): live `swing_levels`/`make_signal`/caps/sizing,
+partial 50% at T1, stop to entry, trail to T2, itemised Indian
+delivery charges + slippage (config `charges:`), train/untouched-test
+split, equal-weight universe proxy benchmark. Result: negative in
+both periods (97 trades, PF 0.64) — rules not proven; see
+`docs/reports/phase3-proof-report.md`. Paper-trade log
+(`logs/paper_trades.csv`) is automatic from `cli report`, idempotent,
+partial exits + net P&L + scanner IDs/regime; `cli paper-performance`.
+Daily BSE EOD refresh: `scripts/refresh_bse_eod.py` /
+`cli eod-refresh-bse` (idempotent, failure = WARNING + untouched
+data); proposed schedule Mon–Fri 19:30 IST, no secrets needed.

@@ -1,23 +1,20 @@
 {
-  "generated_at": "2026-12-22T06:05:11+00:00",
-  "commit": "f12cbd9852396cafc15bb32e3b6d31488e392d67",
+  "generated_at": "2026-12-22T07:03:01+00:00",
+  "commit": "e4de318290f489c82e9160d6c044729083ea3f0e",
   "reference_equity_set_size": 201,
   "scheduler_prompt_files_scanned": [
     "/home/hatch/workspace/goals/bachelor-party-villa-booking/crons/runonce/villa-midday-checkin-21dec__runonce@2026-12-21T12:37:54.md",
     "/home/hatch/workspace/goals/chartink-common-stock-monday-levels-recheck/crons/runonce/chartink-monday-levels-recheck__runonce@2026-12-21T09:32:00.md",
-    "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-    "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/runonce/phase31-premarket-check-2026-12-21__runonce@2026-12-21T07:45:00.md",
-    "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md"
+    "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/runonce/phase31-premarket-check-2026-12-21__runonce@2026-12-21T07:45:00.md"
   ],
   "counts_by_area_class": {
-    "historical/historical_document": 667,
+    "historical/historical_document": 684,
     "production/audit_denylist": 43,
-    "production/exchange_identifier": 92,
+    "production/exchange_identifier": 103,
     "production/index_identifier": 34,
-    "scheduler/exchange_identifier": 8,
-    "scheduler/index_identifier": 4,
+    "scheduler/exchange_identifier": 2,
     "tests/audit_denylist": 7,
-    "tests/exchange_identifier": 62,
+    "tests/exchange_identifier": 65,
     "tests/index_identifier": 12,
     "tests/synthetic_fixture": 123
   },
@@ -265,6 +262,22 @@
       "text": "L.append(\"- BSE-only history; NSE equity/index history blocked \""
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/backtest.py",
+      "line": 123,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "duty 0.015% buy, exchange txn 0.00375%/side (BSE approx), SEBI"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/backtest.py",
+      "line": 484,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "duty 0.015% buy, exchange txn 0.00375%/side (BSE approx), SEBI"
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
       "line": 14,
       "token": "BSE",
@@ -282,7 +295,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 372,
+      "line": 386,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -290,7 +303,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 372,
+      "line": 386,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -298,7 +311,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 382,
+      "line": 396,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -306,7 +319,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 383,
+      "line": 397,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -314,7 +327,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 424,
+      "line": 438,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -322,7 +335,23 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 464,
+      "line": 456,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"\"\"Phase 3 proof: same-code swing backtest over stored BSE bars.\"\"\""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
+      "line": 466,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"FROM ohlcv_bars WHERE exchange='BSE' AND symbol IS NOT NULL \""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
+      "line": 531,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -330,7 +359,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 464,
+      "line": 531,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -439,6 +468,30 @@
       "area": "production",
       "class": "exchange_identifier",
       "text": "exchange = \"BSE\""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/eod.py",
+      "line": 601,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"\"\"Daily BSE EOD refresh: fetch each missing weekday session in"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/eod.py",
+      "line": 611,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"SELECT MAX(trading_date) FROM ohlcv_bars WHERE exchange='BSE'\""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/eod.py",
+      "line": 633,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"warning\": f\"WARNING: BSE EOD refresh failed for \""
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/filters.py",
@@ -1001,6 +1054,22 @@
       "text": "# from the approved NSE Indices source; metadata sidecar"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
+      "line": 77,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "exchange_txn_pct: 0.00375 # BSE equity approx (NSE ~0.00297); per side"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/config/profile.yaml",
+      "line": 77,
+      "token": "NSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "exchange_txn_pct: 0.00375 # BSE equity approx (NSE ~0.00297); per side"
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/config/scanners.yaml",
       "line": 21,
       "token": "NIFTY",
@@ -1367,6 +1436,22 @@
       "area": "production",
       "class": "audit_denylist",
       "text": "\"NEWCO\", \"TESTCO\"}"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/scripts/refresh_bse_eod.py",
+      "line": 2,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "\"\"\"Daily BSE EOD refresh (Phase 3 proof)."
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/scripts/refresh_bse_eod.py",
+      "line": 4,
+      "token": "BSE",
+      "area": "production",
+      "class": "exchange_identifier",
+      "text": "Fetches each missing weekday session's official BSE UDiFF bhavcopy"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/scripts/refresh_nifty200.py",
@@ -2961,6 +3046,30 @@
       "text": "(\"INE002A01002\", \"BBB\", 100, 0.01)], n=300)"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase3_proof.py",
+      "line": 2,
+      "token": "BSE",
+      "area": "tests",
+      "class": "exchange_identifier",
+      "text": "log, BSE EOD refresh. Synthetic symbols only.\"\"\""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase3_proof.py",
+      "line": 93,
+      "token": "BSE",
+      "area": "tests",
+      "class": "exchange_identifier",
+      "text": "(\"BSE\", \"ISIN:INE000A01018\", \"INE000A01018\", \"SYNTH\", \"\","
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase3_proof.py",
+      "line": 107,
+      "token": "BSE",
+      "area": "tests",
+      "class": "exchange_identifier",
+      "text": "raise ProviderUnavailable(\"HTTP 403 from official BSE file\")"
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_smoke.py",
       "line": 65,
       "token": "DUALCO",
@@ -3951,6 +4060,22 @@
       "area": "historical",
       "class": "historical_document",
       "text": "NIFTY 200 universe data governance: `data/universe/nifty200.txt` refreshed"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/phase2-report.md",
+      "line": 53,
+      "token": "NSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "- EOD bars stale (last bar 18 Dec; Monday bars missing \u2014 NSE EOD"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/docs/reports/phase2-report.md",
+      "line": 54,
+      "token": "BSE",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "MANUAL_REQUIRED, BSE backfill not refreshed daily)."
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/docs/reports/phase3-historical-data-backfill.md",
@@ -8073,6 +8198,126 @@
       "text": "- **KOTAKBANK** (WAIT, confidence 4.6/10): trigger \u2014 close above 528.03 with volume; recheck gap at open; invalidation \u2014 close below 511.23. Active-scanner over"
     },
     {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-live-run.md",
+      "line": 4,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "Governance: dynamic discovery, no hardcoded symbols, NIFTY 200 overlay only, risk 0.75%/max 5, T1>=1.5R, T2>=2R."
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-live-run.md",
+      "line": 29,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| KALYANKJIL | 86.8 (70% cov) | BUY SETUP conditional \u2014 WAIT (stale bars) | 734.73 | 693.35 | 796.80 | 838.18 | 35 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-live-run.md",
+      "line": 30,
+      "token": "VOLTAS",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| VOLTAS | 62.5 (70% cov) | excluded: illiquid (avg vol below floor) | \u2014 | \u2014 | \u2014 | \u2014 | \u2014 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-live-run.md",
+      "line": 32,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "KALYANKJIL live close at fetch: 690.60 (+0.91%), far below 734.73 trigger;"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 7,
+      "token": "MIDCAP",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "_Pending research step: NIFTY 50 / BANK NIFTY / MIDCAP / SMALLCAP trend, India VIX, sectors, FII/DII, breadth, GIFT NIFTY, global cues, regime call._"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 7,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "_Pending research step: NIFTY 50 / BANK NIFTY / MIDCAP / SMALLCAP trend, India VIX, sectors, FII/DII, breadth, GIFT NIFTY, global cues, regime call._"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 7,
+      "token": "SMALLCAP",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "_Pending research step: NIFTY 50 / BANK NIFTY / MIDCAP / SMALLCAP trend, India VIX, sectors, FII/DII, breadth, GIFT NIFTY, global cues, regime call._"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 7,
+      "token": "VIX",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "_Pending research step: NIFTY 50 / BANK NIFTY / MIDCAP / SMALLCAP trend, India VIX, sectors, FII/DII, breadth, GIFT NIFTY, global cues, regime call._"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 41,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| 1 | KALYANKJIL | 1 | 1 | 86.8 | 70% | \u2014 | \u2014 | /tmp/live_2026-12-22.csv 2026-12-22 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 42,
+      "token": "VOLTAS",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| 2 | VOLTAS | 1 | 1 | 62.5 | 70% | \u2014 | illiquid (avg vol below floor) | /tmp/live_2026-12-22.csv 2026-12-22 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 50,
+      "token": "NIFTY",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "NIFTY 200 overlay (benchmark/quality attribute only, not a gate or ranking bonus): available; members 2 (tradable 1), non-members 0 (tradable 0)."
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 54,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| KALYANKJIL | candidate (rank 1) | /tmp/live_2026-12-22.csv | 2026-12-22 12:06 IST |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 59,
+      "token": "VOLTAS",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| VOLTAS | illiquid (avg vol below floor) | /tmp/live_2026-12-22.csv | 2026-12-22 12:06 IST |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 72,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| KALYANKJIL | Swing | 734.73 | 693.35 | 796.80 | 838.18 | 1.5 | 2.5 | 35 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-22-premarket.md",
+      "line": 74,
+      "token": "KALYANKJIL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "- **KALYANKJIL** (BUY SETUP, confidence 8.7/10): trigger \u2014 close above 734.73 with volume; zone to 738.41, no chase above 749.43; invalidation \u2014 close below EMA"
+    },
+    {
       "file": "/home/hatch/workspace/stock-intelligence/reports/phase3/daily-market-intelligence.md",
       "line": 5,
       "token": "BSE",
@@ -8345,46 +8590,6 @@
       "text": "- BSE-only history; NSE equity/index history blocked (HTTP 403) pending manual files or broker selection."
     },
     {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-      "line": 20,
-      "token": "BSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "Governance: NO hardcoded stock symbols or permanent list. Dynamic discovery only (Chartink consensus, instrument master, approved providers); broad eligible NSE"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-      "line": 20,
-      "token": "NIFTY",
-      "area": "scheduler",
-      "class": "index_identifier",
-      "text": "Governance: NO hardcoded stock symbols or permanent list. Dynamic discovery only (Chartink consensus, instrument master, approved providers); broad eligible NSE"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-      "line": 20,
-      "token": "NSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "Governance: NO hardcoded stock symbols or permanent list. Dynamic discovery only (Chartink consensus, instrument master, approved providers); broad eligible NSE"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-      "line": 25,
-      "token": "NSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "3. NSE holiday => stop silently."
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/minutely/repo-intraday-monitor__interval@5m.md",
-      "line": 27,
-      "token": "NIFTY",
-      "area": "scheduler",
-      "class": "index_identifier",
-      "text": "If live: refresh intraday scanners each tick, full 20-scanner consensus at config cadence (default 30 min) via repo pipeline (PYTHONPATH=src, documented CLI); i"
-    },
-    {
       "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/runonce/phase31-premarket-check-2026-12-21__runonce@2026-12-21T07:45:00.md",
       "line": 18,
       "token": "BSE",
@@ -8399,46 +8604,6 @@
       "area": "scheduler",
       "class": "exchange_identifier",
       "text": "One-off safeguard check for the user, set after he asked at about 03:30 IST on Mon 21 Dec 2026 to be updated once Meta Muse V2 Phase 3.1 is done, in the side cha"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md",
-      "line": 21,
-      "token": "BSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "Governance (non-negotiable): NO hardcoded stock symbols or permanent/favourite/pinned list anywhere. Candidates only from dynamic discovery: Chartink 20-scanner"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md",
-      "line": 21,
-      "token": "NIFTY",
-      "area": "scheduler",
-      "class": "index_identifier",
-      "text": "Governance (non-negotiable): NO hardcoded stock symbols or permanent/favourite/pinned list anywhere. Candidates only from dynamic discovery: Chartink 20-scanner"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md",
-      "line": 21,
-      "token": "NSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "Governance (non-negotiable): NO hardcoded stock symbols or permanent/favourite/pinned list anywhere. Candidates only from dynamic discovery: Chartink 20-scanner"
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md",
-      "line": 24,
-      "token": "NSE",
-      "area": "scheduler",
-      "class": "exchange_identifier",
-      "text": "1. Check NSE holiday calendar: holiday => short market-closed note with next-session context, stop."
-    },
-    {
-      "file": "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md",
-      "line": 27,
-      "token": "VIX",
-      "area": "scheduler",
-      "class": "index_identifier",
-      "text": "4. Add market regime context (indices, VIX, breadth, FII/DII, global cues) from reliable dated sources; label stale/unavailable honestly. Never present previous"
     }
   ]
 }

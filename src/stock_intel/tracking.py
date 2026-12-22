@@ -110,3 +110,100 @@ def performance_report(log_path: pathlib.Path) -> dict:
     out["closed_trading_days"] = int(closed_days)
     out["review_due"] = [d for d in (30, 60, 90) if closed_days >= d]
     return out
+
+# ---------------------------------------------------------------------------
+# Paper-trade log (Phase 3 proof): automatic, idempotent, net of charges.
+# ---------------------------------------------------------------------------
+import json as _json
+
+PAPER_COLS = ["trade_key", "signal_date", "symbol", "scanner_ids", "regime",
+              "classification", "strategy", "entry", "stop_loss", "target1",
+              "target2", "quantity", "status", "exits_json", "gross_pnl",
+              "charges", "net_pnl"]
+
+def paper_trade_key(row: dict) -> str:
+    return "|".join(str(row.get(k, "")) for k in
+                    ("signal_date", "symbol", "strategy", "entry"))
+
+def load_paper_trades(log_path: pathlib.Path) -> pd.DataFrame:
+    if not pathlib.Path(log_path).exists():
+        return pd.DataFrame(columns=PAPER_COLS)
+    df = pd.read_csv(log_path, dtype=str).fillna("")
+    for c in PAPER_COLS:
+        if c not in df.columns:
+            df[c] = ""
+    return df[PAPER_COLS]
+
+def _save_paper(log_path, df):
+    log_path = pathlib.Path(log_path)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    df[PAPER_COLS].to_csv(log_path, index=False)
+
+def append_paper_trades(log_path: pathlib.Path, rows: list[dict],
+                        profile: dict | None = None) -> int:
+    """Append new paper trades; duplicates by trade_key are skipped
+    (idempotent — rerunning signal generation never double-logs)."""
+    df = load_paper_trades(log_path)
+    seen = set(df["trade_key"]) if len(df) else set()
+    new = []
+    for r in rows:
+        key = r.get("trade_key") or paper_trade_key(r)
+        if key in seen:
+            continue
+        seen.add(key)
+        new.append({**{c: r.get(c, "") for c in PAPER_COLS},
+                    "trade_key": key, "status": "open", "exits_json": "[]",
+                    "gross_pnl": 0.0, "charges": 0.0, "net_pnl": 0.0})
+    if new:
+        df = pd.concat([df, pd.DataFrame(new)], ignore_index=True)
+        _save_paper(log_path, df)
+    return len(new)
+
+def record_paper_exit(log_path: pathlib.Path, trade_key: str,
+                      exit_date: str, exit_price: float, quantity: int,
+                      profile: dict | None = None) -> bool:
+    """Record a (partial) exit; recomputes gross/charges/net for the
+    whole trade via backtest.delivery_charges. Status: open -> partial
+    -> closed when exited quantity reaches trade quantity."""
+    from .backtest import delivery_charges
+    df = load_paper_trades(log_path)
+    m = df["trade_key"] == trade_key
+    if not m.any():
+        return False
+    i = df.index[m][0]
+    exits = _json.loads(df.at[i, "exits_json"] or "[]")
+    exits.append({"date": exit_date, "price": float(exit_price),
+                  "quantity": int(quantity)})
+    entry, qty = float(df.at[i, "entry"]), int(float(df.at[i, "quantity"]))
+    exited = sum(e["quantity"] for e in exits)
+    sell_value = sum(e["quantity"] * e["price"] for e in exits)
+    gross = sell_value - exited * entry
+    ch = delivery_charges(qty * entry, sell_value, profile,
+                          sell_legs=max(1, len({e["date"] for e in exits})))
+    # charges on full buy value; sell-side charges scale with exited part
+    df.at[i, "exits_json"] = _json.dumps(exits)
+    df.at[i, "gross_pnl"] = round(gross, 2)
+    df.at[i, "charges"] = ch["total"]
+    df.at[i, "net_pnl"] = round(gross - ch["total"], 2)
+    df.at[i, "status"] = "closed" if exited >= qty else "partial"
+    _save_paper(log_path, df)
+    return True
+
+def paper_performance(log_path: pathlib.Path) -> dict:
+    df = load_paper_trades(log_path)
+    if df.empty:
+        return {"trades": 0, "note": "no paper trades yet"}
+    closed = df[df["status"] == "closed"].copy()
+    out = {"trades": int(len(df)),
+           "open": int((df["status"] == "open").sum()),
+           "partial": int((df["status"] == "partial").sum()),
+           "closed": int(len(closed))}
+    if len(closed):
+        net = closed["net_pnl"].astype(float)
+        out.update({
+            "win_rate_pct": round(100 * float((net > 0).mean()), 1),
+            "total_net_pnl_inr": round(float(net.sum()), 2),
+            "expectancy_inr": round(float(net.mean()), 2),
+            "total_charges_inr": round(float(closed["charges"].astype(float).sum()), 2),
+        })
+    return out
