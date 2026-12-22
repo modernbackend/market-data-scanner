@@ -83,7 +83,27 @@ charges:  # Indian delivery charges, Phase 3 proof (configurable; verify
   gst_pct: 18               # on brokerage + exchange txn + SEBI
   dp_charge_inr: 15.34      # per scrip per sell day (CDSL via broker, incl GST approx)
   slippage_pct_per_side: 0.05  # adverse fill assumption, documented
-
+charges_intraday:  # Phase B; intraday equity, configurable estimates —
+  # verify against broker contract note / exchange circulars. No DP
+  # charge on intraday square-off (no delivery debit).
+  stt_pct_sell: 0.025       # intraday STT, sell side only
+  stamp_duty_pct_buy: 0.003 # buy side only
+  exchange_txn_pct: 0.00297 # NSE equity approx; per side
+  sebi_pct: 0.0001          # Rs 10 per crore, per side
+  brokerage_pct: 0.03       # assumption: discount broker, capped/order
+  brokerage_cap_inr: 20
+  gst_pct: 18               # on brokerage + exchange txn + SEBI
+  slippage_pct_per_side: 0.05
+daytrade:  # Phase B ORB timer / staged scan / replay (IST)
+  opening_range_minutes: 15
+  bar_minutes: 5
+  volume_required: true
+  volume_confirm_mult: 1.5
+  no_new_entry_after_ist: "14:30"
+  flat_before_close_minutes: 15
+  target_r: 1.5
+  top_n: 25                 # provider bars fetched only for top N
+  replay_quantity: 100      # for flat-brokerage effect in replay costs
 yfinance:  # Phase A tier3 unofficial delayed source; opt-in only
   enabled: false  # false = CLI never live-fetches unless --yfinance flag passed
   cache_path: data/market/yfinance_cache.db
