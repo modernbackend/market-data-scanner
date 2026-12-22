@@ -394,7 +394,7 @@ offline tests: `PYTHONPATH=src python3 tests/test_phaseA_yfinance.py`.
 ## Phase C — adjusted-history swing evidence vs actual NIFTY 50
 
 The separate `backtest-adjusted` CLI accepts source-labelled, explicitly
-ADJUSTED stock OHLCV CSV plus actual NIFTY 50 `^NSEI` adjusted OHLCV CSV.
+ADJUSTED stock OHLCV CSV plus actual NIFTY 50 `^NSEI` adjusted OHLCV CSV (with an explicit `symbol=^NSEI` column).
 It reports strategy and benchmark train/test/overall returns, with delivery
 charges and slippage itemised. Training is physically truncated at the
 chronological split; held-out test signals start only at `test_start`.
