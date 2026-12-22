@@ -12,9 +12,9 @@ The CLI consumes two local CSV files:
 - Benchmark history: `symbol,trading_date,open,high,low,close,volume,adjustment_status,source`, with every `symbol` value equal to `^NSEI`
 
 Every row must carry `adjustment_status=ADJUSTED` and a non-empty `source`.
-The benchmark file must represent actual NIFTY 50 `^NSEI`; if it contains a
-`symbol` column, the CLI validates that its only value is `^NSEI`. The
-backtest refuses missing/unknown/unadjusted history rather than silently
+The benchmark file must represent actual NIFTY 50 `^NSEI`; the CLI
+requires a `symbol` column and validates that its only value is `^NSEI`.
+The backtest refuses missing/unknown/unadjusted history rather than silently
 substituting raw EOD bars.
 
 Yahoo Finance is tier-3 unofficial delayed data with unknown delay and no SLA.
