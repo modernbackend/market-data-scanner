@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T17:15:34+00:00",
-  "commit": "0f223bbc54df513c039ec653fe31aeacf827aa80",
+  "generated_at": "2026-12-22T06:05:11+00:00",
+  "commit": "f12cbd9852396cafc15bb32e3b6d31488e392d67",
   "reference_equity_set_size": 201,
   "scheduler_prompt_files_scanned": [
     "/home/hatch/workspace/goals/bachelor-party-villa-booking/crons/runonce/villa-midday-checkin-21dec__runonce@2026-12-21T12:37:54.md",
@@ -10,7 +10,7 @@
     "/home/hatch/workspace/goals/daily-pre-market-stock-intelligence-report/crons/weekly/repo-premarket-report__weekly@Mon,Tue,Wed,Thu,Fri-08:30:00.md"
   ],
   "counts_by_area_class": {
-    "historical/historical_document": 721,
+    "historical/historical_document": 667,
     "production/audit_denylist": 43,
     "production/exchange_identifier": 92,
     "production/index_identifier": 34,
@@ -19,7 +19,7 @@
     "tests/audit_denylist": 7,
     "tests/exchange_identifier": 62,
     "tests/index_identifier": 12,
-    "tests/synthetic_fixture": 117
+    "tests/synthetic_fixture": 123
   },
   "production_equity_ticker_failures": [],
   "verdict": "PASS",
@@ -282,7 +282,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 291,
+      "line": 372,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -290,7 +290,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 291,
+      "line": 372,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -298,7 +298,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 301,
+      "line": 382,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -306,7 +306,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 302,
+      "line": 383,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -314,7 +314,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 343,
+      "line": 424,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -322,7 +322,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 383,
+      "line": 464,
       "token": "BSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -330,7 +330,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/cli.py",
-      "line": 383,
+      "line": 464,
       "token": "NSE",
       "area": "production",
       "class": "exchange_identifier",
@@ -810,7 +810,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 40,
+      "line": 61,
       "token": "MIDCAP",
       "area": "production",
       "class": "index_identifier",
@@ -818,7 +818,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 40,
+      "line": 61,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
@@ -826,7 +826,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 40,
+      "line": 61,
       "token": "SMALLCAP",
       "area": "production",
       "class": "index_identifier",
@@ -834,7 +834,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 41,
+      "line": 62,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
@@ -842,7 +842,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 41,
+      "line": 62,
       "token": "VIX",
       "area": "production",
       "class": "index_identifier",
@@ -850,7 +850,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/src/stock_intel/report.py",
-      "line": 102,
+      "line": 123,
       "token": "NIFTY",
       "area": "production",
       "class": "index_identifier",
@@ -2511,6 +2511,54 @@
       "area": "tests",
       "class": "exchange_identifier",
       "text": "bars = eod.parse_bhavcopy(text, exchange=\"NSE\", source_name=\"fixture\","
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 71,
+      "token": "SYNTHCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "{\"sr\": 1, \"nsecode\": \"SYNTHCO\", \"name\": \"Synthetic Co\","
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 74,
+      "token": "DUALCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "{\"sr\": 2, \"nsecode\": \"DUALCO\", \"name\": \"Dual Co\","
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 78,
+      "token": "DUALCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "assert list(df[\"symbol\"]) == [\"SYNTHCO\", \"DUALCO\"]"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 78,
+      "token": "SYNTHCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "assert list(df[\"symbol\"]) == [\"SYNTHCO\", \"DUALCO\"]"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 93,
+      "token": "SYNTHCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "\"2026-12-21,SYNTHCO,WAIT,100,95,107.5,112.5,6,4,4,sideways,pending\\n\""
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase2_end_to_end.py",
+      "line": 94,
+      "token": "DUALCO",
+      "area": "tests",
+      "class": "synthetic_fixture",
+      "text": "\"2026-12-21,DUALCO,BUY SETUP,Bullish,Swing,100,95,107.5,112.5,1.5,7,70,sideways,SC01 SC03,strategy,,,,win\\n\""
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/tests/test_phase31_modules.py",
@@ -6318,23 +6366,31 @@
       "token": "BANKBARODA",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 2 | BANKBARODA | 4 | 4 | 87.5 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 2 | BANKBARODA | 4 | 4 | 80.9 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 42,
-      "token": "GROWW",
+      "token": "KALYANKJIL",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 3 | GROWW | 5 | 4 | 83.6 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 3 | KALYANKJIL | 4 | 3 | 80.2 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 43,
-      "token": "KALYANKJIL",
+      "token": "GROWW",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 4 | KALYANKJIL | 4 | 3 | 82.1 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 4 | GROWW | 5 | 4 | 76.7 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 44,
+      "token": "SUNPHARMA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| 5 | SUNPHARMA | 3 | 3 | 75.1 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
@@ -6342,7 +6398,7 @@
       "token": "INDUSINDBK",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 6 | INDUSINDBK | 3 | 3 | 79.2 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 6 | INDUSINDBK | 3 | 3 | 73.3 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
@@ -6350,111 +6406,71 @@
       "token": "MEESHO",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 7 | MEESHO | 3 | 3 | 79.2 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 7 | MEESHO | 3 | 3 | 73.0 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 47,
-      "token": "MRF",
+      "token": "COFORGE",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 8 | MRF | 3 | 3 | 79.2 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 48,
-      "token": "TATACONSUM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| 9 | TATACONSUM | 3 | 3 | 79.2 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 49,
-      "token": "LT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| 10 | LT | 2 | 2 | 70.8 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 8 | COFORGE | 1 | 1 | 72.6 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 50,
-      "token": "BIOCON",
+      "token": "UNIONBANK",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 11 | BIOCON | 3 | 3 | 65.5 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 51,
-      "token": "CIPLA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| 12 | CIPLA | 3 | 3 | 65.5 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 11 | UNIONBANK | 2 | 2 | 70.6 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 52,
-      "token": "SUNPHARMA",
+      "token": "POLICYBZR",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 13 | SUNPHARMA | 3 | 3 | 65.5 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 13 | POLICYBZR | 2 | 2 | 69.2 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 53,
-      "token": "ITC",
+      "token": "CIPLA",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 14 | ITC | 2 | 1 | 65.4 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 14 | CIPLA | 3 | 3 | 65.8 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 54,
-      "token": "KOTAKBANK",
+      "token": "BIOCON",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 15 | KOTAKBANK | 2 | 1 | 65.4 | 55% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 15 | BIOCON | 3 | 3 | 65.1 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 55,
-      "token": "APARINDS",
+      "token": "PNB",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 16 | APARINDS | 2 | 2 | 46.0 | 20% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 56,
-      "token": "BLUESTARCO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| 17 | BLUESTARCO | 2 | 2 | 46.0 | 20% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 16 | PNB | 2 | 1 | 64.4 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 57,
-      "token": "BOSCHLTD",
+      "token": "SBIN",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 18 | BOSCHLTD | 2 | 2 | 46.0 | 20% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 18 | SBIN | 2 | 2 | 64.0 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 58,
-      "token": "CANBK",
+      "token": "BHEL",
       "area": "historical",
       "class": "historical_document",
-      "text": "| 19 | CANBK | 2 | 2 | 46.0 | 20% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 59,
-      "token": "IOC",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| 20 | IOC | 2 | 2 | 46.0 | 20% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
+      "text": "| 19 | BHEL | 1 | 1 | 62.9 | 70% | \u2014 | \u2014 | bundled sample scanner_results_2026-12-18.csv 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
@@ -6462,7 +6478,7 @@
       "token": "NIFTY",
       "area": "historical",
       "class": "historical_document",
-      "text": "NIFTY 200 overlay (benchmark/quality attribute only, not a gate or ranking bonus): available; members 63 (tradable 62), non-members 114 (tradable 114)."
+      "text": "NIFTY 200 overlay (benchmark/quality attribute only, not a gate or ranking bonus): available; members 63 (tradable 43), non-members 114 (tradable 26)."
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
@@ -6483,18 +6499,26 @@
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 73,
-      "token": "GROWW",
+      "token": "KALYANKJIL",
       "area": "historical",
       "class": "historical_document",
-      "text": "| GROWW | candidate (rank 3) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| KALYANKJIL | candidate (rank 3) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 74,
-      "token": "KALYANKJIL",
+      "token": "GROWW",
       "area": "historical",
       "class": "historical_document",
-      "text": "| KALYANKJIL | candidate (rank 4) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| GROWW | candidate (rank 4) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 75,
+      "token": "SUNPHARMA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| SUNPHARMA | candidate (rank 5) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
@@ -6515,110 +6539,86 @@
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 78,
-      "token": "MRF",
+      "token": "COFORGE",
       "area": "historical",
       "class": "historical_document",
-      "text": "| MRF | candidate (rank 8) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 79,
-      "token": "TATACONSUM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| TATACONSUM | candidate (rank 9) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 80,
-      "token": "LT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| LT | candidate (rank 10) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| COFORGE | candidate (rank 8) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 81,
-      "token": "BIOCON",
+      "token": "UNIONBANK",
       "area": "historical",
       "class": "historical_document",
-      "text": "| BIOCON | candidate (rank 11) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 82,
-      "token": "CIPLA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| CIPLA | candidate (rank 12) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| UNIONBANK | candidate (rank 11) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 83,
-      "token": "SUNPHARMA",
+      "token": "POLICYBZR",
       "area": "historical",
       "class": "historical_document",
-      "text": "| SUNPHARMA | candidate (rank 13) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| POLICYBZR | candidate (rank 13) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 84,
-      "token": "ITC",
+      "token": "CIPLA",
       "area": "historical",
       "class": "historical_document",
-      "text": "| ITC | candidate (rank 14) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| CIPLA | candidate (rank 14) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 85,
-      "token": "KOTAKBANK",
+      "token": "BIOCON",
       "area": "historical",
       "class": "historical_document",
-      "text": "| KOTAKBANK | candidate (rank 15) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| BIOCON | candidate (rank 15) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 86,
-      "token": "APARINDS",
+      "token": "PNB",
       "area": "historical",
       "class": "historical_document",
-      "text": "| APARINDS | candidate (rank 16) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 87,
-      "token": "BLUESTARCO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BLUESTARCO | candidate (rank 17) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| PNB | candidate (rank 16) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 88,
-      "token": "BOSCHLTD",
+      "token": "SBIN",
       "area": "historical",
       "class": "historical_document",
-      "text": "| BOSCHLTD | candidate (rank 18) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| SBIN | candidate (rank 18) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 89,
-      "token": "CANBK",
+      "token": "BHEL",
       "area": "historical",
       "class": "historical_document",
-      "text": "| CANBK | candidate (rank 19) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 90,
-      "token": "IOC",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| IOC | candidate (rank 20) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+      "text": "| BHEL | candidate (rank 19) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 95,
+      "token": "TATACONSUM",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| TATACONSUM | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 105,
+      "token": "MARICO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| MARICO | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 110,
       "token": "YESBANK",
       "area": "historical",
       "class": "historical_document",
@@ -6626,7 +6626,135 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 101,
+      "line": 116,
+      "token": "GLENMARK",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| GLENMARK | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 122,
+      "token": "MANKIND",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| MANKIND | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 131,
+      "token": "APARINDS",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| APARINDS | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 138,
+      "token": "MRF",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| MRF | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 141,
+      "token": "POWERINDIA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| POWERINDIA | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 143,
+      "token": "BOSCHLTD",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| BOSCHLTD | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 162,
+      "token": "LUPIN",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| LUPIN | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 164,
+      "token": "APOLLOHOSP",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| APOLLOHOSP | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 165,
+      "token": "BLUESTARCO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| BLUESTARCO | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 172,
+      "token": "TRENT",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| TRENT | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 173,
+      "token": "GRASIM",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| GRASIM | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 176,
+      "token": "JSWSTEEL",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| JSWSTEEL | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 177,
+      "token": "SRF",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| SRF | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 198,
+      "token": "HEROMOTOCO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| HEROMOTOCO | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 199,
+      "token": "BAJAJFINSV",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| BAJAJFINSV | illiquid (avg vol below floor) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 202,
+      "token": "SUZLON",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| SUZLON | price < Rs50 | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 208,
       "token": "BSE",
       "area": "historical",
       "class": "historical_document",
@@ -6634,495 +6762,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 102,
-      "token": "BANKBARODA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BANKBARODA | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 103,
-      "token": "GROWW",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| GROWW | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 104,
-      "token": "KALYANKJIL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| KALYANKJIL | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 106,
-      "token": "INDUSINDBK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| INDUSINDBK | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 107,
-      "token": "MEESHO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MEESHO | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 108,
-      "token": "MRF",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MRF | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 109,
-      "token": "TATACONSUM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| TATACONSUM | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 110,
-      "token": "LT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| LT | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 111,
-      "token": "BIOCON",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BIOCON | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 112,
-      "token": "CIPLA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| CIPLA | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 113,
-      "token": "SUNPHARMA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SUNPHARMA | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 114,
-      "token": "ITC",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| ITC | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 115,
-      "token": "KOTAKBANK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| KOTAKBANK | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 116,
-      "token": "APARINDS",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| APARINDS | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 117,
-      "token": "BLUESTARCO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BLUESTARCO | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 118,
-      "token": "BOSCHLTD",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BOSCHLTD | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 119,
-      "token": "CANBK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| CANBK | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 120,
-      "token": "IOC",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| IOC | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 20"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 121,
-      "token": "MANKIND",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MANKIND | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 122,
-      "token": "POLICYBZR",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| POLICYBZR | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 123,
-      "token": "SBIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SBIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 124,
-      "token": "UNIONBANK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| UNIONBANK | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 125,
-      "token": "PNB",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| PNB | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 20"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 126,
-      "token": "ABCAPITAL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| ABCAPITAL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 140,
-      "token": "APOLLOHOSP",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| APOLLOHOSP | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 144,
-      "token": "AUROPHARMA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| AUROPHARMA | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 148,
-      "token": "BAJAJFINSV",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BAJAJFINSV | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 149,
-      "token": "BAJFINANCE",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BAJFINANCE | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 151,
-      "token": "BANKINDIA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BANKINDIA | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 152,
-      "token": "BHARTIARTL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BHARTIARTL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 153,
-      "token": "BHEL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BHEL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 160,
-      "token": "CHOLAFIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| CHOLAFIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 161,
-      "token": "COFORGE",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| COFORGE | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 171,
-      "token": "ETERNAL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| ETERNAL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 175,
-      "token": "FEDERALBNK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| FEDERALBNK | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 177,
-      "token": "GAIL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| GAIL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 180,
-      "token": "GLENMARK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| GLENMARK | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 183,
-      "token": "GRASIM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| GRASIM | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 190,
-      "token": "HDFCBANK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| HDFCBANK | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 196,
-      "token": "HEROMOTOCO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| HEROMOTOCO | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 198,
-      "token": "HINDPETRO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| HINDPETRO | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 206,
-      "token": "JIOFIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| JIOFIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 207,
-      "token": "JSWSTEEL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| JSWSTEEL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 211,
-      "token": "LICHSGFIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| LICHSGFIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.cs"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 215,
-      "token": "LUPIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| LUPIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 219,
-      "token": "MARICO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MARICO | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 220,
-      "token": "MCX",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MCX | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 20"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 228,
-      "token": "NHPC",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| NHPC | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
       "line": 233,
-      "token": "NYKAA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| NYKAA | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 241,
-      "token": "POWERINDIA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| POWERINDIA | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 242,
-      "token": "PREMIERENE",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| PREMIERENE | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 245,
-      "token": "RELIANCE",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| RELIANCE | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 249,
-      "token": "SAIL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SAIL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 259,
-      "token": "SHRIRAMFIN",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SHRIRAMFIN | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.c"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 263,
-      "token": "SRF",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SRF | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 20"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 265,
-      "token": "SUZLON",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| SUZLON | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 270,
-      "token": "TMPV",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| TMPV | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 271,
-      "token": "TRENT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| TRENT | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 275,
-      "token": "VAML",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| VAML | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 276,
-      "token": "VEDL",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| VEDL | price unverified; liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 277,
-      "token": "YESBANK",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| YESBANK | liquidity unverified (no volume data); price history unverified (no history data) | bundled sample scanner_results_2026-12-18.csv | 2026-12-18 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 286,
       "token": "BSE",
       "area": "historical",
       "class": "historical_document",
@@ -7130,7 +6770,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 287,
+      "line": 234,
       "token": "BANKBARODA",
       "area": "historical",
       "class": "historical_document",
@@ -7138,15 +6778,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 288,
-      "token": "GROWW",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| GROWW | Swing | 247.25 | 236.05 | 264.05 | 275.25 | 1.5 | 2.5 | 128 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 289,
+      "line": 235,
       "token": "KALYANKJIL",
       "area": "historical",
       "class": "historical_document",
@@ -7154,63 +6786,15 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 291,
-      "token": "INDUSINDBK",
+      "line": 236,
+      "token": "GROWW",
       "area": "historical",
       "class": "historical_document",
-      "text": "| INDUSINDBK | Swing | 1016.47 | 973.49 | 1,080.94 | 1,123.92 | 1.5 | 2.5 | 33 |"
+      "text": "| GROWW | Swing | 247.25 | 236.05 | 264.05 | 275.25 | 1.5 | 2.5 | 128 |"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 292,
-      "token": "MEESHO",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MEESHO | Swing | 272.27 | 257.22 | 294.84 | 309.89 | 1.5 | 2.5 | 96 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 293,
-      "token": "MRF",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| MRF | Swing | 132632.50 | 129,619.36 | 137,152.21 | 140,165.35 | 1.5 | 2.5 | 0 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 294,
-      "token": "TATACONSUM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| TATACONSUM | Swing | 1170.87 | 1,132.59 | 1,228.29 | 1,266.57 | 1.5 | 2.5 | 37 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 295,
-      "token": "LT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| LT | Swing | 4362.86 | 4,253.61 | 4,526.73 | 4,635.98 | 1.5 | 2.5 | 11 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 296,
-      "token": "BIOCON",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| BIOCON | Swing | 436.84 | 420.94 | 460.69 | 476.59 | 1.5 | 2.5 | 89 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 297,
-      "token": "CIPLA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "| CIPLA | Swing | 1596.49 | 1,546.82 | 1,671.00 | 1,720.67 | 1.5 | 2.5 | 28 |"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 298,
+      "line": 237,
       "token": "SUNPHARMA",
       "area": "historical",
       "class": "historical_document",
@@ -7218,7 +6802,47 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 299,
+      "line": 238,
+      "token": "INDUSINDBK",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| INDUSINDBK | Swing | 1016.47 | 973.49 | 1,080.94 | 1,123.92 | 1.5 | 2.5 | 33 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 239,
+      "token": "MEESHO",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| MEESHO | Swing | 272.27 | 257.22 | 294.84 | 309.89 | 1.5 | 2.5 | 0 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 240,
+      "token": "CIPLA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| CIPLA | Swing | 1596.49 | 1,546.82 | 1,671.00 | 1,720.67 | 1.5 | 2.5 | 0 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 241,
+      "token": "BIOCON",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| BIOCON | Swing | 436.84 | 420.94 | 460.69 | 476.59 | 1.5 | 2.5 | 0 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 242,
+      "token": "LT",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "| LT | Swing | 4362.86 | 4,253.61 | 4,526.73 | 4,635.98 | 1.5 | 2.5 | 11 |"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 243,
       "token": "ITC",
       "area": "historical",
       "class": "historical_document",
@@ -7226,7 +6850,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 300,
+      "line": 244,
       "token": "KOTAKBANK",
       "area": "historical",
       "class": "historical_document",
@@ -7234,7 +6858,7 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 302,
+      "line": 246,
       "token": "BSE",
       "area": "historical",
       "class": "historical_document",
@@ -7242,71 +6866,63 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 303,
+      "line": 247,
       "token": "BANKBARODA",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **BANKBARODA** (WAIT, confidence 8.8/10): trigger \u2014 close above 303.30 with volume; recheck gap at open; invalidation \u2014 close below 291.05. Active-scanner ove"
+      "text": "- **BANKBARODA** (BUY SETUP, confidence 8.1/10): trigger \u2014 close above 303.30 with volume; recheck gap at open; invalidation \u2014 close below 291.05. Active-scanne"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 304,
-      "token": "GROWW",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "- **GROWW** (WAIT, confidence 8.4/10): trigger \u2014 close above 247.25 with volume; recheck gap at open; invalidation \u2014 close below 236.05. Active-scanner overlap "
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 305,
+      "line": 248,
       "token": "KALYANKJIL",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **KALYANKJIL** (WAIT, confidence 8.2/10): trigger \u2014 close above 734.73 with volume; recheck gap at open; invalidation \u2014 close below 693.22. Active-scanner ove"
+      "text": "- **KALYANKJIL** (BUY SETUP, confidence 8.0/10): trigger \u2014 close above 734.73 with volume; recheck gap at open; invalidation \u2014 close below 693.22. Active-scanne"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 307,
+      "line": 249,
+      "token": "GROWW",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "- **GROWW** (BUY SETUP, confidence 7.7/10): trigger \u2014 close above 247.25 with volume; recheck gap at open; invalidation \u2014 close below 236.05. Active-scanner ove"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 250,
+      "token": "SUNPHARMA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "- **SUNPHARMA** (BUY SETUP, confidence 7.5/10): trigger \u2014 close above 2178.18 with volume; recheck gap at open; invalidation \u2014 close below 2105.06. Active-scann"
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 251,
       "token": "INDUSINDBK",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **INDUSINDBK** (WAIT, confidence 7.9/10): trigger \u2014 close above 1016.47 with volume; recheck gap at open; invalidation \u2014 close below 973.49. Active-scanner ov"
+      "text": "- **INDUSINDBK** (BUY SETUP, confidence 7.3/10): trigger \u2014 close above 1016.47 with volume; recheck gap at open; invalidation \u2014 close below 973.49. Active-scann"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 308,
+      "line": 252,
       "token": "MEESHO",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **MEESHO** (WAIT, confidence 7.9/10): trigger \u2014 close above 272.27 with volume; recheck gap at open; invalidation \u2014 close below 257.22. Active-scanner overlap"
+      "text": "- **MEESHO** (WAIT, confidence 7.3/10): trigger \u2014 close above 272.27 with volume; recheck gap at open; invalidation \u2014 close below 257.22. Active-scanner overlap"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 309,
-      "token": "MRF",
+      "line": 253,
+      "token": "CIPLA",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **MRF** (WAIT, confidence 7.9/10): trigger \u2014 close above 132632.50 with volume; recheck gap at open; invalidation \u2014 close below 129619.36. Active-scanner over"
+      "text": "- **CIPLA** (WAIT, confidence 6.6/10): trigger \u2014 close above 1596.49 with volume; recheck gap at open; invalidation \u2014 close below 1546.82. Active-scanner overla"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 310,
-      "token": "TATACONSUM",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "- **TATACONSUM** (WAIT, confidence 7.9/10): trigger \u2014 close above 1170.87 with volume; recheck gap at open; invalidation \u2014 close below 1132.59. Active-scanner o"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 311,
-      "token": "LT",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "- **LT** (WAIT, confidence 7.1/10): trigger \u2014 close above 4362.86 with volume; recheck gap at open; invalidation \u2014 close below 4253.61. Active-scanner overlap 2"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 312,
+      "line": 254,
       "token": "BIOCON",
       "area": "historical",
       "class": "historical_document",
@@ -7314,67 +6930,67 @@
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 313,
-      "token": "CIPLA",
+      "line": 255,
+      "token": "LT",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **CIPLA** (WAIT, confidence 6.5/10): trigger \u2014 close above 1596.49 with volume; recheck gap at open; invalidation \u2014 close below 1546.82. Active-scanner overla"
+      "text": "- **LT** (WAIT, confidence 6.3/10): trigger \u2014 close above 4362.86 with volume; recheck gap at open; invalidation \u2014 close below 4253.61. Active-scanner overlap 2"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 314,
-      "token": "SUNPHARMA",
-      "area": "historical",
-      "class": "historical_document",
-      "text": "- **SUNPHARMA** (WAIT, confidence 6.5/10): trigger \u2014 close above 2178.18 with volume; recheck gap at open; invalidation \u2014 close below 2105.06. Active-scanner ov"
-    },
-    {
-      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 315,
+      "line": 256,
       "token": "ITC",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **ITC** (WAIT, confidence 6.5/10): trigger \u2014 close above 305.96 with volume; recheck gap at open; invalidation \u2014 close below 296.45. Active-scanner overlap 2;"
+      "text": "- **ITC** (WAIT, confidence 5.5/10): trigger \u2014 close above 305.96 with volume; recheck gap at open; invalidation \u2014 close below 296.45. Active-scanner overlap 2;"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 316,
+      "line": 257,
       "token": "KOTAKBANK",
       "area": "historical",
       "class": "historical_document",
-      "text": "- **KOTAKBANK** (WAIT, confidence 6.5/10): trigger \u2014 close above 528.03 with volume; recheck gap at open; invalidation \u2014 close below 511.23. Active-scanner over"
+      "text": "- **KOTAKBANK** (WAIT, confidence 5.0/10): trigger \u2014 close above 528.03 with volume; recheck gap at open; invalidation \u2014 close below 511.23. Active-scanner over"
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 319,
+      "line": 260,
       "token": "BANKBARODA",
       "area": "historical",
       "class": "historical_document",
-      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, GROWW, KALYANKJIL, 360ONE. Extended, do not chase: BSE. Con"
+      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, KALYANKJIL, GROWW, SUNPHARMA. Extended, do not chase: BSE. "
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 319,
+      "line": 260,
       "token": "BSE",
       "area": "historical",
       "class": "historical_document",
-      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, GROWW, KALYANKJIL, 360ONE. Extended, do not chase: BSE. Con"
+      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, KALYANKJIL, GROWW, SUNPHARMA. Extended, do not chase: BSE. "
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 319,
+      "line": 260,
       "token": "GROWW",
       "area": "historical",
       "class": "historical_document",
-      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, GROWW, KALYANKJIL, 360ONE. Extended, do not chase: BSE. Con"
+      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, KALYANKJIL, GROWW, SUNPHARMA. Extended, do not chase: BSE. "
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
-      "line": 319,
+      "line": 260,
       "token": "KALYANKJIL",
       "area": "historical",
       "class": "historical_document",
-      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, GROWW, KALYANKJIL, 360ONE. Extended, do not chase: BSE. Con"
+      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, KALYANKJIL, GROWW, SUNPHARMA. Extended, do not chase: BSE. "
+    },
+    {
+      "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket-draft.md",
+      "line": 260,
+      "token": "SUNPHARMA",
+      "area": "historical",
+      "class": "historical_document",
+      "text": "_Draft verdict (derived from sample data): conditional only. Top-ranked candidates: BSE, BANKBARODA, KALYANKJIL, GROWW, SUNPHARMA. Extended, do not chase: BSE. "
     },
     {
       "file": "/home/hatch/workspace/stock-intelligence/reports/2026-12-21-premarket.md",

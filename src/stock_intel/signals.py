@@ -102,3 +102,64 @@ def make_signal(symbol: str, setup_score: float, entry: float, stop_loss: float,
         confidence=confidence, setup_score=setup_score, reason=reason,
         invalidation=f"close {'below' if direction == 'Bullish' else 'above'} {stop_loss:.2f}",
         confirmed=confirmed, notes=notes, target1_r=t1_r, target2_r=t2_r)
+
+def swing_levels(df, profile: dict) -> dict:
+    """Code-calculated swing entry/stop/T1/T2 from daily bars.
+
+    Approved rules (22 Dec 2026, config `swing:`): long-only; setup
+    close>EMA20&EMA50, RSI 50-70, relvol>=1.2x20d; entry trigger
+    prior-day high+0.1%, zone to +0.5%, no chase gap>2% (checked by
+    caller vs live price); stop max(10-session swing low,
+    entry-1.5*ATR14) but at least 0.5*ATR below entry; reject stop
+    distance>8%; T1 entry+1.5R (partial 50%), T2 entry+2.5R or prior
+    swing high if nearer but >=2.0R else reject/WAIT; invalidation
+    close<EMA20 or stop; time stop 15 sessions; >=60 bars required.
+    Returns {ok, reason, ...levels}; never invents missing data.
+    """
+    from . import indicators
+    cfg = (profile or {}).get("swing", {})
+    min_bars = int(cfg.get("min_bars", 60))
+    if df is None or len(df) < min_bars:
+        return {"ok": False, "reason": f"insufficient bars: {0 if df is None else len(df)} < {min_bars}"}
+    df = df.tail(260).reset_index(drop=True)
+    if df[["open", "high", "low", "close", "volume"]].isna().any().any():
+        return {"ok": False, "reason": "missing/NaN bar data — unverified, WAIT"}
+    snap = indicators.snapshot(df)
+    close = snap["close"]
+    if not (close > snap["ema20"] and close > snap["ema50"]):
+        return {"ok": False, "reason": "setup fail: close not above EMA20 and EMA50"}
+    rsi_lo, rsi_hi = float(cfg.get("rsi_min", 50)), float(cfg.get("rsi_max", 70))
+    if not (rsi_lo <= snap["rsi14"] <= rsi_hi):
+        return {"ok": False, "reason": f"setup fail: RSI {snap['rsi14']:.1f} outside {rsi_lo:.0f}-{rsi_hi:.0f}"}
+    relvol_min = float(cfg.get("rel_volume_min", 1.2))
+    if not (snap["rel_volume"] >= relvol_min):
+        return {"ok": False, "reason": f"setup fail: relative volume {snap['rel_volume']:.2f} < {relvol_min}"}
+    atr = snap["atr14"]
+    if not (atr and math.isfinite(atr) and atr > 0):
+        return {"ok": False, "reason": "ATR unavailable — unverified, WAIT"}
+    entry = float(df["high"].iloc[-1]) * (1 + float(cfg.get("trigger_buffer_pct", 0.1)) / 100)
+    swing_low = float(df.tail(int(cfg.get("swing_lookback", 10)))["low"].min())
+    stop = max(swing_low, entry - float(cfg.get("atr_stop_mult", 1.5)) * atr)
+    stop = min(stop, entry - float(cfg.get("min_stop_atr_mult", 0.5)) * atr)
+    if stop >= entry:
+        return {"ok": False, "reason": "invalid stop geometry"}
+    risk = entry - stop
+    if risk / entry * 100 > float(cfg.get("max_stop_distance_pct", 8.0)):
+        return {"ok": False, "reason": f"stop distance {risk/entry*100:.1f}% > 8% — rejected"}
+    t1 = entry + 1.5 * risk
+    swing_high = float(df.tail(60)["high"].max())
+    t2 = entry + float(cfg.get("target2_r", 2.5)) * risk
+    if entry + 2.0 * risk <= swing_high < t2:
+        t2 = swing_high
+    if (t2 - entry) / risk < 2.0:
+        return {"ok": False, "reason": "T2 below 2.0R — WAIT"}
+    return {"ok": True, "reason": "swing setup rules met",
+            "entry": round(entry, 2),
+            "entry_zone_high": round(entry * (1 + float(cfg.get("entry_zone_pct", 0.5)) / 100), 2),
+            "no_chase_above": round(entry * (1 + float(cfg.get("no_chase_gap_pct", 2.0)) / 100), 2),
+            "stop": round(stop, 2), "target1": round(t1, 2), "target2": round(t2, 2),
+            "partial_exit_pct_at_t1": 50,
+            "invalidation": f"close below EMA20 ({snap['ema20']:.2f}) or stop {stop:.2f}",
+            "time_stop_sessions": int(cfg.get("time_stop_sessions", 15)),
+            "rsi14": round(snap["rsi14"], 1), "rel_volume": round(snap["rel_volume"], 2),
+            "atr14": round(atr, 2), "bars": len(df)}

@@ -345,3 +345,25 @@ broker/Pelosi excluded): `strategies/scanner`, `strategies/entry`,
 `risk_v2/`, `backtesting_v2/scenario_simulator`, `news/`, `alerts/`,
 `fundamentals/`, `corporate_actions.py`. Report:
 `docs/reports/phase3.1-validation-report.md`.
+
+## Phase 2 — end-to-end repo run (22 Dec 2026)
+Swing entry/stop/T1/T2 are calculated in code from daily price bars
+(`signals.swing_levels`, thresholds in `config/profile.yaml: swing:`),
+approved rules: long-only; close>EMA20&EMA50, RSI 50–70, relvol
+≥1.2×20d; trigger prior-day high+0.1%, zone +0.5%, no chase >2% gap;
+stop max(10-session swing low, entry−1.5×ATR14), ≥0.5×ATR below entry,
+reject stop distance >8%; T1 entry+1.5R (partial 50%), T2 entry+2.5R or
+prior swing high if nearer but ≥2.0R else WAIT; invalidation
+close<EMA20 or stop; time stop 15 sessions; ≥60 bars + verified
+liquidity, missing/stale = warning + WAIT. `cli report` without
+`--levels` runs scanner CSV → consensus → filters → snapshots →
+ranking → swing levels → signals → portfolio caps → report.
+Chartink fetch uses the public page's own mechanism (embedded
+`atlas_query` + POST `/screener/process`); 403/429/connection-drop
+stops the provider for the run — CSV export remains the fallback.
+Stale bars/scanner data older than `data_quality.stale_max_age_days`
+print a STALE DATA WARNING at the top of the report.
+Scheduling/delivery: repo-based Muse cron jobs outside git
+(`repo-premarket-report` Mon–Fri 08:30 IST, `repo-intraday-monitor`
+5-min ticks/15-min digest, WhatsApp delivery); no secrets in repo —
+none are needed (public data, manual execution, no broker).

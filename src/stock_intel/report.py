@@ -19,6 +19,25 @@ import pandas as pd
 def _fmt(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and pd.isna(x)) else f"{x:,.{nd}f}"
 
+
+def stale_data_warning(data_date, run_date, max_age_days: int = 1):
+    """Explicit STALE warning when bars/scanner data is older than the
+    configured threshold (or undated). None when fresh."""
+    import datetime as _dt
+    if not data_date:
+        return "STALE/UNDATED DATA WARNING: data date unavailable — treat levels as unverified, WAIT."
+    try:
+        d = _dt.date.fromisoformat(str(data_date)[:10])
+        r = _dt.date.fromisoformat(str(run_date)[:10])
+    except ValueError:
+        return f"STALE/UNDATED DATA WARNING: unparseable data date {data_date!r} — unverified, WAIT."
+    age = (r - d).days
+    if age > max_age_days:
+        return (f"STALE DATA WARNING: latest data {d.isoformat()} is {age} days old "
+                f"(threshold {max_age_days}d) vs run {r.isoformat()} — levels are "
+                "not current; WAIT for fresh data.")
+    return None
+
 def generate_report(run_date: str, ranked: pd.DataFrame,
                     scanners: list[dict] | None = None,
                     signals: list | None = None,
@@ -33,7 +52,9 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
     L.append("> Educational research only. Signals are conditional; execution is manual. "
              "Prices below are previous-session closes unless explicitly timestamped live. "
              "Gap, VWAP and opening-range confirmation do not exist before 09:15 IST.")
-    L.append("")
+    if ctx.get("stale_warning"):
+        L.append(f"> ⚠ {ctx['stale_warning']}")
+        L.append("")
     # A
     L.append("## Section A — Market Overview")
     L.append(ctx.get("market_overview",
@@ -169,6 +190,11 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
     else:
         L.append("NO QUALIFYING SETUP — no conditional setups passed the gates "
                  "(R:R, extension, confirmation). Staying in cash is a valid decision.")
+    if ctx.get("swing_notes"):
+        L.append("")
+        L.append("_Swing-rule rejections (code-calculated levels, Phase 2):_")
+        for sym, why in list(ctx["swing_notes"].items())[:20]:
+            L.append(f"- {sym}: {why}")
     L.append("")
     # H
     L.append("## Section H — Final Market Verdict")

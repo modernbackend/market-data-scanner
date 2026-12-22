@@ -5,7 +5,7 @@ outcomes are appended later. Reviews at 30/60/90 trading days identify
 which scanners/strategies/regimes actually worked — evidence, not vibes.
 """
 from __future__ import annotations
-import pathlib
+import csv, pathlib
 import numpy as np
 import pandas as pd
 
@@ -13,6 +13,41 @@ LOG_COLS = ["run_date", "symbol", "classification", "direction", "setup",
             "entry", "stop_loss", "target1", "target2", "risk_reward",
             "confidence", "setup_score", "regime", "scanner_ids", "strategy",
             "exit_date", "exit_price", "pnl_per_share", "result"]
+
+
+LEGACY_COLS = ["date","stock","signal","entry","sl","t1","t2","confidence",
+               "scanner_count","breadth","regime","status"]
+
+def load_predictions(log_path: pathlib.Path):
+    """Robust loader: file historically mixes legacy 12-col schema and
+    current 19-col LOG_COLS rows under one header, plus malformed rows.
+    Legacy rows are mapped, malformed rows quarantined WITH COUNT —
+    never silently dropped, never crash scoring."""
+    rows, legacy, quarantined = [], 0, 0
+    if not pathlib.Path(log_path).exists():
+        return pd.DataFrame(columns=LOG_COLS), {"legacy_rows": 0, "quarantined_rows": 0}
+    with open(log_path, newline="") as f:
+        for raw in csv.reader(f):
+            if not raw or raw[0] in ("run_date", "date"):
+                continue
+            if len(raw) == len(LOG_COLS):
+                rows.append(dict(zip(LOG_COLS, raw)))
+            elif len(raw) == len(LEGACY_COLS):
+                d = dict(zip(LEGACY_COLS, raw)); legacy += 1
+                rows.append({"run_date": d["date"], "symbol": d["stock"],
+                             "classification": d["signal"], "direction": "Bullish",
+                             "setup": "Swing", "entry": d["entry"],
+                             "stop_loss": d["sl"], "target1": d["t1"],
+                             "target2": d["t2"], "confidence": d["confidence"],
+                             "regime": d["regime"], "result": ""})
+            else:
+                quarantined += 1
+    df = pd.DataFrame(rows)
+    for c in LOG_COLS:
+        if c not in df.columns:
+            df[c] = ""
+    return df[LOG_COLS] if len(df) else pd.DataFrame(columns=LOG_COLS), \
+        {"legacy_rows": legacy, "quarantined_rows": quarantined}
 
 def append_predictions(log_path: pathlib.Path, rows: list[dict]) -> int:
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -26,7 +61,7 @@ def append_predictions(log_path: pathlib.Path, rows: list[dict]) -> int:
 
 def record_outcome(log_path: pathlib.Path, run_date: str, symbol: str,
                    exit_date: str, exit_price: float) -> bool:
-    df = pd.read_csv(log_path)
+    df, _ = load_predictions(log_path)
     m = (df["run_date"] == run_date) & (df["symbol"] == symbol)
     if not m.any():
         return False
@@ -40,6 +75,8 @@ def record_outcome(log_path: pathlib.Path, run_date: str, symbol: str,
 
 def _metrics(df: pd.DataFrame) -> dict:
     closed = df[df["result"].isin(["win", "loss"])].copy()
+    closed["pnl_per_share"] = pd.to_numeric(closed["pnl_per_share"], errors="coerce")
+    closed = closed.dropna(subset=["pnl_per_share"])  # result w/o pnl != closed trade
     if closed.empty:
         return {"trades": 0}
     pnl = closed["pnl_per_share"].astype(float)
@@ -60,8 +97,8 @@ def _metrics(df: pd.DataFrame) -> dict:
 def performance_report(log_path: pathlib.Path) -> dict:
     if not log_path.exists():
         return {"overall": {"trades": 0}, "note": "no log yet"}
-    df = pd.read_csv(log_path)
-    out = {"overall": _metrics(df)}
+    df, load_info = load_predictions(log_path)
+    out = {"overall": _metrics(df), **load_info}
     for key in ("strategy", "regime", "setup"):
         if key in df.columns:
             out[f"by_{key}"] = {str(k): _metrics(g) for k, g in df.groupby(key)}

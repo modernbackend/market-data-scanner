@@ -27,7 +27,7 @@ import pandas as pd
 
 from . import aggregate as agg_mod, filters as filt, ingest, ranking, report as report_mod
 from .config import ROOT, load_profile, load_scanners, scanner_index, load_universe
-from .signals import make_signal
+from .signals import make_signal, swing_levels
 from .risk import sizing_table, apply_portfolio_limits
 from .tracking import performance_report, append_predictions
 from . import instruments as inst_mod
@@ -180,6 +180,74 @@ def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile
             s.notes.append(c["portfolio_note"])
     return signals, quantities
 
+
+def _apply_caps(signals, quantities, profile, open_positions):
+    capital = profile["capital_inr"]["default"]
+    actionable = [s for s in signals if s.classification in
+                  ("BUY SETUP", "SELL SETUP", "STRONG BUY SETUP", "STRONG SELL SETUP")]
+    capped = apply_portfolio_limits(
+        [{"symbol": s.symbol, "entry": float(s.entry_zone),
+          "stop_loss": s.stop_loss, "quantity": quantities[s.symbol]}
+         for s in actionable], open_positions or [], capital, profile)
+    for s, c in zip(actionable, capped):
+        quantities[s.symbol] = c["quantity"]
+        if c["quantity"] <= 0:
+            s.classification = "WAIT"; s.notes.append(c["portfolio_note"])
+        elif c["portfolio_note"]:
+            s.notes.append(c["portfolio_note"])
+    return signals, quantities
+
+def load_bars(market_db, symbols):
+    """Daily bars per symbol from EOD store (real data only)."""
+    import sqlite3
+    out = {}
+    if not market_db or not pathlib.Path(market_db).exists() or not symbols:
+        return out
+    con = sqlite3.connect(f"file:{market_db}?mode=ro", uri=True)
+    try:
+        q = ("SELECT symbol, trading_date, open, high, low, close, volume "
+             "FROM ohlcv_bars WHERE symbol IN (%s) ORDER BY symbol, trading_date"
+             % ",".join("?" * len(symbols)))
+        bars = pd.read_sql(q, con, params=list(symbols))
+    except Exception:
+        bars = pd.DataFrame()
+    con.close()
+    for sym, g in bars.groupby("symbol"):
+        out[str(sym)] = g.tail(260).reset_index(drop=True)
+    return out
+
+def _signals_from_bars(ranked, profile, market_db, open_positions=None):
+    """Phase 2 end-to-end: code-calculated swing levels from price bars,
+    no levels file. Candidates failing swing rules get no signal (reason
+    recorded in returned notes dict); stale bars => WAIT via caller ctx."""
+    symbols = candidate_symbols(ranked)
+    bars = load_bars(market_db, symbols)
+    score = {r["symbol"]: r["total_score"] for _, r in ranked.iterrows()}
+    coverage = {r["symbol"]: r.get("score_coverage_pct") for _, r in ranked.iterrows()}
+    signals, quantities, notes, last_bar = [], {}, {}, None
+    for sym in symbols:
+        df = bars.get(sym)
+        if df is None or not len(df):
+            notes[sym] = "no price bars in EOD store — unverified, WAIT"; continue
+        last_bar = max(last_bar or "", str(df["trading_date"].iloc[-1]))
+        lv = swing_levels(df[["open","high","low","close","volume"]], profile)
+        if not lv["ok"]:
+            notes[sym] = lv["reason"]; continue
+        s = make_signal(sym, score.get(sym, 50), lv["entry"], lv["stop"],
+                        lv["target1"], lv["target2"], profile, setup="Swing",
+                        trigger=f"close above {lv['entry']:.2f} with volume; "
+                                f"zone to {lv['entry_zone_high']:.2f}, "
+                                f"no chase above {lv['no_chase_above']:.2f}",
+                        reason=f"Code-calculated swing levels; RSI {lv['rsi14']}, "
+                               f"relvol {lv['rel_volume']}x, ATR {lv['atr14']}, "
+                               f"partial 50% at T1, time stop {lv['time_stop_sessions']} sessions.",
+                        score_coverage_pct=coverage.get(sym))
+        s.invalidation = lv["invalidation"]
+        signals.append(s)
+        quantities[sym] = sizing_table(lv["entry"], lv["stop"], profile)[1]["quantity"]
+    signals, quantities = _apply_caps(signals, quantities, profile, open_positions)
+    return signals, quantities, notes, last_bar
+
 def cmd_sample(_args) -> int:
     """Bundled dated sample: every symbol/verdict derives from the sample
     scanner-results file + levels file at runtime — nothing hardcoded."""
@@ -246,13 +314,23 @@ def cmd_report(args) -> int:
     if getattr(args, "open_positions", None):
         op = pd.read_csv(args.open_positions)
         open_positions = op.to_dict("records")  # symbol,quantity,entry,stop_loss
+    swing_notes, last_bar = {}, None
     if levels:
         signals, quantities = _signals_from_levels(levels, ranked, profile,
                                                    open_positions=open_positions)
+    else:
+        signals, quantities, swing_notes, last_bar = _signals_from_bars(
+            ranked, profile, ROOT / "data/market/market_data.db",
+            open_positions=open_positions)
+    stale = report_mod.stale_data_warning(
+        last_bar, args.date,
+        max_age_days=int(profile.get("data_quality", {}).get("stale_max_age_days", 1)))
     md = report_mod.generate_report(args.date, ranked, scanners, signals,
                                     {"quantities": quantities,
                                      "discovery_source": str(args.results),
-                                     "discovery_timestamp": args.date},
+                                     "discovery_timestamp": args.date,
+                                     "stale_warning": stale,
+                                     "swing_notes": swing_notes},
                                     draft=args.draft)
     out = ROOT / f"reports/{args.date}-premarket.md"
     out.write_text(md)
