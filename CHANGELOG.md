@@ -5,6 +5,16 @@ V1 production behaviour (scanners, ranking, risk 0.75%/max 5, Sections
 A–H, schedules) is preserved unless an entry explicitly says otherwise.
 Universe architecture and R:R gate corrected/decided 21 Dec 2026 (below).
 
+## Phase 1 safety fixes (21 Dec 2026)
+- Signal geometry validated (long stop<entry<T1<=T2; short mirror);
+  missing/NaN levels rejected, R:R override cannot bypass.
+- Portfolio caps enforced incl. existing positions: max 5, total value
+  <= capital, total open risk <= max_total_open_risk_pct (3.75 default).
+- CLI report supplies real snapshots (scanner/levels/EOD store);
+  fundamentals/news UNAVAILABLE, scores renormalised over covered
+  weights with coverage shown; coverage <60% cannot be BUY/SELL.
+  Report: docs/reports/phase1-safety-report.md. Tests 99/99.
+
 ## R:R gate decision — T1 1.5R + T2 2R (21 Dec 2026)
 - Resolves the 1.5R-vs-2R conflict: signal gate passes iff Target 1
   >= 1.5R AND Target 2 >= 2.0R (partial booking at T1, trail to T2);

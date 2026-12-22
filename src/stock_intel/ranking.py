@@ -1,9 +1,11 @@
 """Ranking engine. Weights (profile): consensus 20, trend 20, momentum 15,
 relative volume 15, relative strength 10, fundamentals 10, news 10.
 
-Each component is normalised 0–100. Missing component -> neutral 50 and the
-row records coverage, so a stock is never silently rewarded/penalised for a
-data gap; the report shows coverage. Anti-double-counting: consensus uses
+Each component is normalised 0–100. Missing component -> EXCLUDED and the
+score is renormalised over covered weights only; coverage % is recorded and
+shown, so thin data is visible, never silently neutral-filled. Fundamentals
+and news are UNAVAILABLE until a real source supplies them (Phase 1): their
+components stay empty with an explicit status, contributing nothing. Anti-double-counting: consensus uses
 category breadth over raw count; trend (EMA structure) and momentum (RSI/
 MACD) are deliberately different inputs; fundamentals/news are slow-moving
 and capped at 10 each.
@@ -17,9 +19,11 @@ def _clip(x, lo=0, hi=100):
     return float(min(hi, max(lo, x))) if x is not None and not (isinstance(x, float) and math.isnan(x)) else None
 
 def trend_score(snap: dict) -> float | None:
-    if not snap or snap.get("trend") == "insufficient history":
+    if not snap or snap.get("trend") in (None, "insufficient history"):
         return None
-    base = {"uptrend": 85, "sideways/mixed": 50, "downtrend": 15}.get(snap["trend"], 50)
+    base = {"uptrend": 85, "sideways/mixed": 50, "downtrend": 15}.get(snap["trend"])
+    if base is None:
+        return None
     return _clip(base)
 
 def momentum_score(snap: dict) -> float | None:
@@ -34,7 +38,8 @@ def momentum_score(snap: dict) -> float | None:
     elif r <= 70: s = 85
     elif r <= 78: s = 60
     else: s = 35
-    if snap.get("macd_hist", 0) and snap["macd_hist"] > 0:
+    mh = snap.get("macd_hist")
+    if mh is not None and not (isinstance(mh, float) and math.isnan(mh)) and mh > 0:
         s += 10
     return _clip(s)
 
@@ -74,8 +79,14 @@ def rank(agg: pd.DataFrame, profile: dict, snapshots: dict[str, dict] | None = N
             "news": _clip((news or {}).get(r["symbol"])),
         }
         covered = sum(w[k] for k, v in comp.items() if v is not None)
-        score = sum(w[k] * (v if v is not None else 50) for k, v in comp.items()) / 100
+        # Renormalise over covered weights only (explicit, coverage shown).
+        score = (sum(w[k] * v for k, v in comp.items() if v is not None) / covered
+                 if covered else 0.0)
         rows.append({**r.to_dict(), **{f"score_{k}": v for k, v in comp.items()},
+                     "fundamentals_status": ("AVAILABLE" if comp["fundamentals"] is not None
+                                             else "UNAVAILABLE"),
+                     "news_status": ("AVAILABLE" if comp["news"] is not None
+                                     else "UNAVAILABLE"),
                      "total_score": round(score, 1), "score_coverage_pct": covered})
     out = pd.DataFrame(rows)
     # Uniform eligibility gates are a hard gate for the top of the list:

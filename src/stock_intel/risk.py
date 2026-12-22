@@ -35,3 +35,53 @@ def sizing_table(entry: float, stop_loss: float, profile: dict) -> list[dict]:
             for cap in (profile["capital_inr"]["min"],
                         profile["capital_inr"]["default"],
                         profile["capital_inr"]["max"])]
+
+def apply_portfolio_limits(candidates: list[dict], existing_positions: list[dict],
+                           capital: float, profile: dict) -> list[dict]:
+    """Enforce portfolio-level caps across existing + new positions
+    (Phase 1 safety). Candidates are considered in given (rank) order;
+    each is quantity-capped by remaining slots, remaining capital and
+    remaining open-risk budget, or zeroed with an explicit note.
+    Existing positions: [{symbol, quantity, entry, stop_loss}] supplied
+    by the caller (open-positions file); none are invented here.
+    Limits: risk.max_simultaneous_positions (default 5),
+    total position value <= capital,
+    total open risk <= risk.max_total_open_risk_pct of capital
+    (default 3.75% = 5 x 0.75% per-trade risk; owner-configurable)."""
+    r = profile.get("risk", {})
+    max_pos = int(r.get("max_simultaneous_positions", 5))
+    max_risk_inr = capital * float(r.get("max_total_open_risk_pct", 3.75)) / 100
+    used_slots = len(existing_positions or [])
+    used_value = sum(float(p["quantity"]) * float(p["entry"])
+                     for p in (existing_positions or []))
+    used_risk = sum(float(p["quantity"]) *
+                    abs(float(p["entry"]) - float(p["stop_loss"]))
+                    for p in (existing_positions or []))
+    out = []
+    for c in candidates:
+        entry, stop = float(c["entry"]), float(c["stop_loss"])
+        qty = int(c.get("quantity", 0))
+        note = ""
+        if qty > 0 and used_slots >= max_pos:
+            qty, note = 0, f"portfolio limit: max {max_pos} open positions reached (incl. existing)"
+        if qty > 0:
+            by_value = math.floor(max(0.0, capital - used_value) / entry)
+            if by_value < qty:
+                qty = by_value
+                note = "quantity capped by remaining capital (total value <= capital)"
+        if qty > 0:
+            per_share_risk = abs(entry - stop)
+            by_risk = math.floor(max(0.0, max_risk_inr - used_risk) / per_share_risk) \
+                if per_share_risk else 0
+            if by_risk < qty:
+                qty = by_risk
+                note = "quantity capped by remaining total open-risk budget"
+        if qty <= 0:
+            qty = 0
+            note = note or "portfolio limit: no remaining capital/risk budget"
+        else:
+            used_slots += 1
+            used_value += qty * entry
+            used_risk += qty * abs(entry - stop)
+        out.append({**c, "quantity": qty, "portfolio_note": note})
+    return out

@@ -28,7 +28,7 @@ import pandas as pd
 from . import aggregate as agg_mod, filters as filt, ingest, ranking, report as report_mod
 from .config import ROOT, load_profile, load_scanners, scanner_index, load_universe
 from .signals import make_signal
-from .risk import sizing_table
+from .risk import sizing_table, apply_portfolio_limits
 from .tracking import performance_report, append_predictions
 from . import instruments as inst_mod
 from .universes import candidate_symbols
@@ -41,29 +41,81 @@ def _pipeline(results: pd.DataFrame, snapshots: dict | None = None):
     ranked = ranking.rank(agg, profile, snapshots)
     return profile, scanners, ranked
 
-def _snapshots_from_levels(levels_csv: pathlib.Path) -> dict:
-    if not levels_csv.exists():
-        return {}
-    lv = pd.read_csv(levels_csv)
-    out = {}
-    for _, r in lv.iterrows():
-        # Trend derived from the levels data itself, never assumed: close
-        # above EMA20 above EMA50 = uptrend, inverse = downtrend, else
-        # mixed. (Previously every levels symbol was assumed "uptrend".)
-        trend = "sideways/mixed"
-        if {"ema20", "ema50"} <= set(lv.columns) and pd.notna(r.get("ema20")) \
-                and pd.notna(r.get("ema50")):
-            if r["close"] > r["ema20"] > r["ema50"]:
-                trend = "uptrend"
-            elif r["close"] < r["ema20"] < r["ema50"]:
-                trend = "downtrend"
-        out[r["symbol"]] = {"close": r["close"], "trend": trend,
-                            "rsi14": r["rsi14"], "macd_hist": float("nan"),
-                            "rel_volume": float("nan"), "rs_vs_bench_pp": float("nan"),
-                            "avg_volume_20": float("nan"), "bars": 252}
+def build_snapshots(levels_csv=None, results=None, symbols=None,
+                    market_db=None) -> dict:
+    """Real price snapshots from real data only (Phase 1 bug 3).
+    Sources, in increasing richness: scanner-results close/volume;
+    levels-file fields (close/RSI/EMA/volume — only fields actually
+    present); EOD store bars -> indicators.snapshot. Missing fields
+    stay missing (NaN/None) with snapshot_source labelled; nothing is
+    fabricated (previously bars=252 was invented — removed)."""
+    import math, sqlite3
+    from . import indicators
+    out: dict[str, dict] = {}
+    def _num(v):
+        try:
+            f = float(v)
+            return f if math.isfinite(f) else None
+        except (TypeError, ValueError):
+            return None
+    if results is not None and len(results):
+        for sym, g in results.groupby("symbol"):
+            close = g["close"].dropna() if "close" in g else []
+            vol = g["volume"].dropna() if "volume" in g else []
+            out[str(sym)] = {
+                "close": _num(close.iloc[-1]) if len(close) else None,
+                "volume": _num(vol.iloc[-1]) if len(vol) else None,
+                "snapshot_source": "scanner-results"}
+    if levels_csv is not None and pathlib.Path(levels_csv).exists():
+        lv = pd.read_csv(levels_csv)
+        for _, r in lv.iterrows():
+            sym = str(r["symbol"])
+            s = out.setdefault(sym, {})
+            trend = None
+            if {"ema20", "ema50", "close"} <= set(lv.columns) \
+                    and _num(r.get("ema20")) and _num(r.get("ema50")) and _num(r.get("close")):
+                trend = ("uptrend" if r["close"] > r["ema20"] > r["ema50"]
+                         else "downtrend" if r["close"] < r["ema20"] < r["ema50"]
+                         else "sideways/mixed")
+            avg_vol = _num(r.get("avg_volume_20"))
+            vol = _num(r.get("fri_volume")) or _num(r.get("volume"))
+            s.update({
+                "close": _num(r.get("close")) or s.get("close"),
+                "trend": trend,
+                "rsi14": _num(r.get("rsi14")),
+                "macd_hist": _num(r.get("macd_hist")),
+                "avg_volume_20": avg_vol,
+                "rel_volume": (vol / avg_vol) if (vol and avg_vol) else None,
+                "rs_vs_bench_pp": _num(r.get("rs_vs_bench_pp")),
+                "bars": _num(r.get("bars")),   # only if the file states it
+                "snapshot_source": "levels-file"})
+    if market_db is not None and pathlib.Path(market_db).exists():
+        syms = [str(s) for s in (symbols or list(out))]
+        if syms:
+            con = sqlite3.connect(f"file:{market_db}?mode=ro", uri=True)
+            try:
+                q = ("SELECT symbol, trading_date, open, high, low, close, volume "
+                     "FROM ohlcv_bars WHERE symbol IN (%s) "
+                     "ORDER BY symbol, trading_date" % ",".join("?" * len(syms)))
+                bars = pd.read_sql(q, con, params=syms)
+            except Exception:
+                bars = pd.DataFrame()
+            con.close()
+            for sym, g in bars.groupby("symbol"):
+                g = g.tail(260)
+                if len(g) < 60:
+                    continue
+                snap = indicators.snapshot(
+                    g[["open", "high", "low", "close", "volume"]].reset_index(drop=True))
+                snap["snapshot_source"] = f"eod-store (last bar {g['trading_date'].iloc[-1]})"
+                out[str(sym)] = {**out.get(str(sym), {}), **snap}
     return out
 
-def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile: dict):
+def _snapshots_from_levels(levels_csv: pathlib.Path) -> dict:
+    return build_snapshots(levels_csv=levels_csv)
+
+def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile: dict,
+                         open_positions: list | None = None):
     """Build conditional swing signals for candidate-universe symbols present
     in a levels file (symbol, swing_entry_trigger, swing_sl, swing_t1,
     swing_t2, ...).
@@ -77,6 +129,7 @@ def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile
         return [], {}
     lv = pd.read_csv(levels_csv).set_index("symbol")
     score = {r["symbol"]: r["total_score"] for _, r in ranked.iterrows()}
+    coverage = {r["symbol"]: r.get("score_coverage_pct") for _, r in ranked.iterrows()}
     # Active-scanner overlap from this run's aggregation (excludes reserve/
     # broken scanners); the levels file's historical overlap may include them.
     overlap = {r["symbol"]: int(r["scanner_count"]) for _, r in ranked.iterrows()}
@@ -102,10 +155,29 @@ def _signals_from_levels(levels_csv: pathlib.Path, ranked: pd.DataFrame, profile
                         trigger=f"close above {float(r['swing_entry_trigger']):.2f} with volume; "
                                 "recheck gap at open",
                         reason=f"Active-scanner overlap {overlap.get(sym, 0)}; RSI {r['rsi14']}; "
-                               f"previous close {r['close']}{chg}.")
+                               f"previous close {r['close']}{chg}.",
+                        score_coverage_pct=coverage.get(sym))
         signals.append(s)
         quantities[sym] = sizing_table(float(r["swing_entry_trigger"]),
                                        float(r["swing_sl"]), profile)[1]["quantity"]
+    # Portfolio caps (Phase 1 bug 2): actionable setups in rank order must
+    # respect max positions / total value / total open risk incl. existing.
+    capital = profile["capital_inr"]["default"]
+    actionable = [s for s in signals
+                  if s.classification in ("BUY SETUP", "SELL SETUP",
+                                          "STRONG BUY SETUP", "STRONG SELL SETUP")]
+    capped = apply_portfolio_limits(
+        [{"symbol": s.symbol, "entry": float(s.entry_zone),
+          "stop_loss": s.stop_loss, "quantity": quantities[s.symbol]}
+         for s in actionable],
+        open_positions or [], capital, profile)
+    for s, c in zip(actionable, capped):
+        quantities[s.symbol] = c["quantity"]
+        if c["quantity"] <= 0:
+            s.classification = "WAIT"
+            s.notes.append(c["portfolio_note"])
+        elif c["portfolio_note"]:
+            s.notes.append(c["portfolio_note"])
     return signals, quantities
 
 def cmd_sample(_args) -> int:
@@ -114,7 +186,10 @@ def cmd_sample(_args) -> int:
     sample = ROOT / "data/sample/scanner_results_2026-12-18.csv"
     results = ingest.from_long_csv(sample)
     levels = pathlib.Path.home() / "workspace/chartink-scanners/results/common_stock_levels.csv"
-    snapshots = _snapshots_from_levels(levels)
+    snapshots = build_snapshots(
+        levels_csv=levels, results=results,
+        symbols=sorted(results["symbol"].unique()),
+        market_db=ROOT / "data/market/market_data.db")
     profile, scanners, ranked = _pipeline(results, snapshots)
     signals, quantities = _signals_from_levels(levels, ranked, profile)
     top = candidate_symbols(ranked, limit=5)
@@ -160,10 +235,20 @@ def cmd_ingest(args) -> int:
 
 def cmd_report(args) -> int:
     results = ingest.from_long_csv(args.results)
-    profile, scanners, ranked = _pipeline(results)
+    levels = pathlib.Path(args.levels) if args.levels else None
+    snapshots = build_snapshots(
+        levels_csv=levels, results=results,
+        symbols=sorted(results["symbol"].unique()),
+        market_db=ROOT / "data/market/market_data.db")
+    profile, scanners, ranked = _pipeline(results, snapshots)
     signals, quantities = ([], {})
-    if args.levels:
-        signals, quantities = _signals_from_levels(pathlib.Path(args.levels), ranked, profile)
+    open_positions = []
+    if getattr(args, "open_positions", None):
+        op = pd.read_csv(args.open_positions)
+        open_positions = op.to_dict("records")  # symbol,quantity,entry,stop_loss
+    if levels:
+        signals, quantities = _signals_from_levels(levels, ranked, profile,
+                                                   open_positions=open_positions)
     md = report_mod.generate_report(args.date, ranked, scanners, signals,
                                     {"quantities": quantities,
                                      "discovery_source": str(args.results),
@@ -289,6 +374,9 @@ def main(argv=None) -> int:
     q.add_argument("--date", required=True)
     q.add_argument("--results", required=True)
     q.add_argument("--levels")
+    q.add_argument("--open-positions",
+                   help="CSV symbol,quantity,entry,stop_loss of existing open "
+                        "positions; counted against portfolio caps")
     q.add_argument("--draft", action="store_true")
     sub.add_parser("performance")
     q = sub.add_parser("instruments")

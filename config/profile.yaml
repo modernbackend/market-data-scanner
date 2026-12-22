@@ -21,7 +21,9 @@ universes:
 risk:
   risk_per_trade_pct: 0.75        # allowed range 0.5–1.0
   max_single_position_pct: 25     # of capital, hard cap
-  max_simultaneous_positions: 5
+  max_simultaneous_positions: 5   # hard cap incl. existing open positions
+  max_total_open_risk_pct: 3.75   # total open risk cap, % of capital (5 x 0.75); owner-configurable
+  # Total position value also capped at capital (risk.apply_portfolio_limits).
   # R:R gate (decided 21 Dec 2026): pass iff T1 >= 1.5R AND T2 >= 2.0R
   # (partial booking at T1, trail rest to T2); else WAIT by default.
   target1_min_r: 1.5
