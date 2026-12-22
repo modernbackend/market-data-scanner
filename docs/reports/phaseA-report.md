@@ -3,7 +3,8 @@
 - Date: 22 Dec 2026 (IST)
 - Base: `main` @ `6a35bd1` (Merge PR #6, Phase 2)
 - Branch: `feature/phaseA-yfinance`
-- PR: TBD (filled after opening; not merged by the author)
+- PR: #7 https://github.com/modernbackend/market-data-scanner/pull/7 (not merged by the author)
+- Local commit: `dd7c408`; first remote push commit: `88948c67a843b2689c00071aced4746ee17c6f48`
 - Scope: Phase A only. Signals/research only — no orders, no
   credentials, no hardcoded equity symbols, no ML, no profitability
   claims. Independent implementation; Day Trader material was
