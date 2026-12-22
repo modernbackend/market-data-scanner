@@ -623,11 +623,12 @@ def cmd_backtest_adjusted(args) -> int:
     by_symbol = {str(sym): group.drop(columns=["symbol"]).reset_index(drop=True)
                  for sym, group in stocks.groupby("symbol")}
     benchmark = pd.read_csv(args.benchmark)
-    if "symbol" in benchmark.columns:
-        symbols = set(benchmark["symbol"].dropna().astype(str))
-        if symbols != {"^NSEI"}:
-            raise ValueError(f"--benchmark CSV must contain only ^NSEI, found {sorted(symbols)}")
-        benchmark = benchmark.drop(columns=["symbol"])
+    if "symbol" not in benchmark.columns:
+        raise ValueError("--benchmark CSV requires a symbol column identifying ^NSEI")
+    symbols = set(benchmark["symbol"].dropna().astype(str))
+    if symbols != {"^NSEI"}:
+        raise ValueError(f"--benchmark CSV must contain only ^NSEI, found {sorted(symbols)}")
+    benchmark = benchmark.drop(columns=["symbol"])
     profile = load_profile()
     capital = float(args.capital if args.capital is not None
                     else profile["capital_inr"]["default"])
