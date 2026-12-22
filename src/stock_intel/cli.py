@@ -16,6 +16,9 @@
                     [--source-url URL] [--db data/market/market_data.db]
                     [--raw-dir data/raw] [--master instrument_master.csv]
   eod-coverage      verified stored-data coverage from the market DB
+  backtest-adjusted adjusted-history swing evidence vs actual ^NSEI:
+                    --bars adjusted_stocks.csv --benchmark nifty50_adjusted.csv
+                    [--test-start YYYY-MM-DD] [--capital INR] [--trades-out CSV]
   eod-record-failure record a blocked/failed official fetch (evidence log)
   analytics-shadow  Phase 3 SHADOW_ONLY regime/sector/RS snapshot from
                     stored EOD bars: --as-of YYYY-MM-DD
@@ -610,6 +613,40 @@ def cmd_backtest_swing(args) -> int:
     print(json.dumps(out, indent=2, default=str))
     return 0
 
+def cmd_backtest_adjusted(args) -> int:
+    """Phase C: adjusted stock history vs actual adjusted NIFTY 50 (^NSEI)."""
+    import json
+    from .backtest import run_adjusted_swing_backtest
+    stocks = pd.read_csv(args.bars)
+    if "symbol" not in stocks.columns:
+        raise ValueError("--bars CSV requires a symbol column")
+    by_symbol = {str(sym): group.drop(columns=["symbol"]).reset_index(drop=True)
+                 for sym, group in stocks.groupby("symbol")}
+    benchmark = pd.read_csv(args.benchmark)
+    if "symbol" in benchmark.columns:
+        symbols = set(benchmark["symbol"].dropna().astype(str))
+        if symbols != {"^NSEI"}:
+            raise ValueError(f"--benchmark CSV must contain only ^NSEI, found {sorted(symbols)}")
+        benchmark = benchmark.drop(columns=["symbol"])
+    profile = load_profile()
+    capital = float(args.capital if args.capital is not None
+                    else profile["capital_inr"]["default"])
+    result = run_adjusted_swing_backtest(
+        by_symbol, benchmark, profile, capital=capital,
+        test_start=args.test_start)
+    out = {k: result[k] for k in (
+        "strategy", "benchmark", "test_start", "excluded_ca_suspect_trades",
+        "pending_unfilled_at_end", "notes")}
+    out["universe_symbols"] = len(by_symbol)
+    out["capital_inr"] = capital
+    if args.trades_out:
+        result["trades"].to_csv(args.trades_out, index=False)
+        out["trades_out"] = args.trades_out
+        out["trade_rows"] = len(result["trades"])
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+
 def cmd_eod_refresh_bse(args) -> int:
     import datetime as dt, json
     db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
@@ -700,6 +737,14 @@ def main(argv=None) -> int:
     q = sub.add_parser("backtest-swing")
     q.add_argument("--db"); q.add_argument("--test-start")
     q.add_argument("--trades-out")
+    q = sub.add_parser("backtest-adjusted")
+    q.add_argument("--bars", required=True,
+                   help="CSV symbol,trading_date,open,high,low,close,volume,adjustment_status,source")
+    q.add_argument("--benchmark", required=True,
+                   help="CSV for adjusted ^NSEI: trading_date,OHLCV,adjustment_status,source")
+    q.add_argument("--test-start")
+    q.add_argument("--capital", type=float)
+    q.add_argument("--trades-out")
     q = sub.add_parser("eod-refresh-bse")
     q.add_argument("--target"); q.add_argument("--db"); q.add_argument("--raw-dir")
     sub.add_parser("paper-performance")
@@ -721,6 +766,7 @@ def main(argv=None) -> int:
             "eod-record-failure": cmd_eod_record_failure,
             "analytics-shadow": cmd_analytics_shadow,
             "backtest-swing": cmd_backtest_swing,
+            "backtest-adjusted": cmd_backtest_adjusted,
             "eod-refresh-bse": cmd_eod_refresh_bse,
             "paper-performance": cmd_paper_performance,
             "daytrade-orb": cmd_daytrade_orb,
