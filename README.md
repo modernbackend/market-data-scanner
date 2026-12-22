@@ -376,3 +376,17 @@ sourced NSE holiday calendar (`config/nse_holidays.json`, official
 ranking's RS component via date-aligned `rs_vs_bench_pp`. Details:
 `docs/phaseA-yfinance.md`; report: `docs/reports/phaseA-report.md`;
 offline tests: `PYTHONPATH=src python3 tests/test_phaseA_yfinance.py`.
+
+## Phase 3 — proof + BSE EOD refresh (22 Dec 2026)
+Same-code swing backtest (`backtest.run_swing_backtest`, CLI
+`backtest-swing`): live `swing_levels`/`make_signal`/caps/sizing,
+partial 50% at T1, stop to entry, trail to T2, itemised Indian
+delivery charges + slippage (config `charges:`), train/untouched-test
+split, equal-weight universe proxy benchmark. Result: negative in
+both periods (97 trades, PF 0.64) — rules not proven; see
+`docs/reports/phase3-proof-report.md`. Paper-trade log
+(`logs/paper_trades.csv`) is automatic from `cli report`, idempotent,
+partial exits + net P&L + scanner IDs/regime; `cli paper-performance`.
+Daily BSE EOD refresh: `scripts/refresh_bse_eod.py` /
+`cli eod-refresh-bse` (idempotent, failure = WARNING + untouched
+data); proposed schedule Mon–Fri 19:30 IST, no secrets needed.

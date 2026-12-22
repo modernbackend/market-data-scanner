@@ -16,6 +16,14 @@ Universe architecture and R:R gate corrected/decided 21 Dec 2026 (below).
   regime/RS and CLI snapshots/ranking coverage. Docs:
   docs/phaseA-yfinance.md; report: docs/reports/phaseA-report.md.
 
+## Phase 3 — proof + BSE EOD refresh (22 Dec 2026)
+- Same-code swing backtest net of itemised delivery charges/slippage,
+  train/untouched-test split: negative both periods (97 trades,
+  PF 0.64, -15.9% on capital) — no profitability claimed.
+- Paper-trade log automatic + idempotent, partial exits, net P&L.
+- Daily BSE EOD refresh script/CLI; bars brought current to
+  2026-12-21. Report: docs/reports/phase3-proof-report.md.
+
 ## Phase 2 — end-to-end repo run (22 Dec 2026)
 - Code-calculated swing levels (approved rules, config-driven);
   cli report runs without levels file. Chartink parser fixed to real
