@@ -5,6 +5,14 @@ V1 production behaviour (scanners, ranking, risk 0.75%/max 5, Sections
 A–H, schedules) is preserved unless an entry explicitly says otherwise.
 Universe architecture and R:R gate corrected/decided 21 Dec 2026 (below).
 
+## Phase 2 — end-to-end repo run (22 Dec 2026)
+- Code-calculated swing levels (approved rules, config-driven);
+  cli report runs without levels file. Chartink parser fixed to real
+  page format (atlas_query + /screener/process; was parsing 0).
+  predictions.csv robust loader (legacy mapped, malformed quarantined
+  with count). STALE DATA WARNING when data older than threshold.
+  Report: docs/reports/phase2-report.md.
+
 ## Phase 1 safety fixes (21 Dec 2026)
 - Signal geometry validated (long stop<entry<T1<=T2; short mirror);
   missing/NaN levels rejected, R:R override cannot bypass.

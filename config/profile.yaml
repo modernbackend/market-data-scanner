@@ -53,3 +53,19 @@ ranking_weights:                  # must sum to 100
   relative_strength: 10
   fundamentals: 10
   news: 10
+swing:  # approved 22 Dec 2026; code-calculated levels, long-only
+  min_bars: 60
+  rsi_min: 50
+  rsi_max: 70
+  rel_volume_min: 1.2
+  trigger_buffer_pct: 0.1
+  entry_zone_pct: 0.5
+  no_chase_gap_pct: 2.0
+  swing_lookback: 10
+  atr_stop_mult: 1.5
+  min_stop_atr_mult: 0.5
+  max_stop_distance_pct: 8.0
+  target2_r: 2.5
+  time_stop_sessions: 15
+data_quality:
+  stale_max_age_days: 1  # bars/scanner data older than this = STALE warning

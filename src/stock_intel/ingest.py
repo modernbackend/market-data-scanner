@@ -15,7 +15,7 @@ Every record: symbol, scanner_id, detected_at, close, pct_change, volume,
 source. Missing values stay NaN — never invented.
 """
 from __future__ import annotations
-import io, re, time, urllib.request, urllib.error
+import html as _html, io, json, re, time, urllib.parse, urllib.request, urllib.error, http.cookiejar
 import pandas as pd
 
 COLS = ["symbol", "scanner_id", "detected_at", "close", "pct_change", "volume", "source"]
@@ -68,32 +68,59 @@ def from_manual_paste(text: str, detected_at: str) -> pd.DataFrame:
                              "source": "manual-paste"})
     return pd.DataFrame(rows, columns=COLS)
 
+def extract_scan_clause(page_html: str) -> tuple[str, str]:
+    """Real Chartink page format (diagnosed 22 Dec 2026): JS shell with
+    csrf-token meta + :scan-json="{...atlas_query...}". Results are NOT
+    in the HTML (old /stocks/SYM.html regex parsed 0 symbols)."""
+    csrf_m = re.search(r'csrf-token" content="([^"]+)"', page_html)
+    scan_m = re.search(r':scan-json="([^"]+)"', page_html)
+    if not csrf_m or not scan_m:
+        raise ValueError("scan-json/csrf not found (page layout changed?) — use CSV export")
+    scan = json.loads(_html.unescape(scan_m.group(1)))
+    clause = scan.get("atlas_query")
+    if not clause:
+        raise ValueError("atlas_query missing in scan-json — use CSV export")
+    return csrf_m.group(1), clause
+
+def parse_chartink_process_response(payload, scanner_id: str, detected_at: str) -> pd.DataFrame:
+    """POST /screener/process JSON: {data:[{nsecode,close,per_chg,volume}]}."""
+    obj = json.loads(payload) if isinstance(payload, (str, bytes)) else payload
+    rows = obj.get("data") if isinstance(obj, dict) else None
+    if rows is None:
+        raise ValueError("unexpected Chartink process response shape")
+    out = pd.DataFrame([{
+        "symbol": str(r.get("nsecode") or "").strip().upper(),
+        "scanner_id": scanner_id, "detected_at": detected_at,
+        "close": _clean_num(r.get("close")), "pct_change": _clean_num(r.get("per_chg")),
+        "volume": _clean_num(r.get("volume")), "source": "chartink-process",
+    } for r in rows if r.get("nsecode")], columns=COLS)
+    return out
+
 def fetch_public_scanner_page(url: str, scanner_id: str, detected_at: str,
                               delay_s: float = 3.0, timeout_s: int = 20) -> pd.DataFrame:
-    """Best-effort, polite, unauthenticated fetch of a PUBLIC scanner page.
-
-    Parses symbol-like tokens from result-table links. Fragile by nature:
-    raises on any block/parse failure so the report can state the gap.
-    Never sends credentials, never retries around a block.
-    """
-    time.sleep(delay_s)  # be polite; one page at a time
-    req = urllib.request.Request(url, headers={"User-Agent": "stock-intelligence/0.1 (personal research)"})
+    """Polite unauthenticated fetch of a PUBLIC scanner: GET page, extract
+    embedded atlas_query + csrf, POST /screener/process (the page's own
+    mechanism). No credentials; 403/429 stops provider, never evaded."""
+    time.sleep(delay_s)
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    headers = {"User-Agent": "stock-intelligence/0.1 (personal research)"}
     try:
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            html = resp.read().decode("utf-8", "ignore")
+        page = opener.open(urllib.request.Request(url, headers=headers),
+                           timeout=timeout_s).read().decode("utf-8", "ignore")
+        csrf, clause = extract_scan_clause(page)
+        data = urllib.parse.urlencode({"scan_clause": clause}).encode()
+        req = urllib.request.Request(
+            "https://chartink.com/screener/process", data=data,
+            headers={**headers, "X-CSRF-TOKEN": csrf,
+                     "X-Requested-With": "XMLHttpRequest", "Referer": url,
+                     "Content-Type": "application/x-www-form-urlencoded"})
+        payload = opener.open(req, timeout=timeout_s).read().decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
             raise ProviderBlocked(f"{url}: HTTP {e.code} — stopping Chartink fetch for this run; use CSV export instead") from e
         raise
-    # Chartink stock links look like /stocks/SYNTHCO.html or similar; keep it
-    # conservative and require at least one hit, else fail loudly.
-    syms = sorted(set(re.findall(r"/stocks/([A-Z0-9&.\-]{2,20})\.html", html)))
-    if not syms:
-        raise ValueError(f"{url}: no symbols parsed (page layout/login wall?) — use CSV export")
-    return pd.DataFrame([{"symbol": s, "scanner_id": scanner_id,
-                           "detected_at": detected_at, "close": float("nan"),
-                           "pct_change": float("nan"), "volume": float("nan"),
-                           "source": "public-page-fetch"} for s in syms], columns=COLS)
+    return parse_chartink_process_response(payload, scanner_id, detected_at)
 
 def combine(frames: list[pd.DataFrame]) -> pd.DataFrame:
     frames = [f for f in frames if f is not None and len(f)]
