@@ -390,3 +390,18 @@ sourced NSE holiday calendar (`config/nse_holidays.json`, official
 ranking's RS component via date-aligned `rs_vs_bench_pp`. Details:
 `docs/phaseA-yfinance.md`; report: `docs/reports/phaseA-report.md`;
 offline tests: `PYTHONPATH=src python3 tests/test_phaseA_yfinance.py`.
+
+## Phase C — adjusted-history swing evidence vs actual NIFTY 50
+
+The separate `backtest-adjusted` CLI accepts source-labelled, explicitly
+ADJUSTED stock OHLCV CSV plus actual NIFTY 50 `^NSEI` adjusted OHLCV CSV.
+It reports strategy and benchmark train/test/overall returns, with delivery
+charges and slippage itemised. Training is physically truncated at the
+chronological split; held-out test signals start only at `test_start`.
+
+See `docs/phaseC-adjusted-backtest.md` for the required CSV schemas,
+provenance rules, command, and interpretation. The input source must be
+retained (Yahoo Finance is tier-3 unofficial delayed with unknown delay).
+This is research evidence only; it does not place orders. The legacy
+`backtest-swing` command remains separate and uses unadjusted BSE history
+plus an equal-weight universe proxy, not ^NSEI.
