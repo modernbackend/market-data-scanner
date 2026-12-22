@@ -9,7 +9,7 @@ signals, reports, schedules, or order execution.
 The CLI consumes two local CSV files:
 
 - Stock history: `symbol,trading_date,open,high,low,close,volume,adjustment_status,source`
-- Benchmark history: `trading_date,open,high,low,close,volume,adjustment_status,source`
+- Benchmark history: `symbol,trading_date,open,high,low,close,volume,adjustment_status,source`, with every `symbol` value equal to `^NSEI`
 
 Every row must carry `adjustment_status=ADJUSTED` and a non-empty `source`.
 The benchmark file must represent actual NIFTY 50 `^NSEI`; if it contains a
