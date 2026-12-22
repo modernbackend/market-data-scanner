@@ -400,7 +400,8 @@ charges and slippage itemised. Training is physically truncated at the
 chronological split; held-out test signals start only at `test_start`.
 
 See `docs/phaseC-adjusted-backtest.md` for the required CSV schemas,
-provenance rules, command, and interpretation. The input source must be
+provenance rules, and command. The reported 22 Dec 2026 run and its caveats
+are in `docs/reports/phaseC-adjusted-backtest-report.md`. The input source must be
 retained (Yahoo Finance is tier-3 unofficial delayed with unknown delay).
 This is research evidence only; it does not place orders. The legacy
 `backtest-swing` command remains separate and uses unadjusted BSE history
