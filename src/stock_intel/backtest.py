@@ -192,7 +192,9 @@ def _swing_metrics(t: pd.DataFrame, capital: float) -> dict:
 def run_swing_backtest(bars_by_symbol: dict, profile: dict,
                        capital: float = 200000.0,
                        test_start: str | None = None,
-                       entry_window_sessions: int = 5) -> dict:
+                       entry_window_sessions: int = 5,
+                       signal_start: str | None = None,
+                       signal_end: str | None = None) -> dict:
     """Same-code swing backtest. Signal at close t; entry trigger from
     t+1 within entry_window_sessions (fill max(open, trigger), cancel
     on gap above no-chase); partial 50% at T1, stop then to entry
@@ -339,367 +341,11 @@ def run_swing_backtest(bars_by_symbol: dict, profile: dict,
                 still.append(p)
         pending = still
         # --- new signals at close t ---
-        cands = []
-        for sym, v in data.items():
-            if sym in positions or any(p["symbol"] == sym for p in pending):
-                continue
-            i = v["idx"].get(day)
-            if i is None or i < 59:
-                continue
-            d = v["df"]
-            row = d.iloc[i]
-            if not (row["close"] >= min_price
-                    and pd.notna(row["_avgvol20"])
-                    and row["_avgvol20"] >= min_avg_vol
-                    and pd.notna(row["_ema50"])
-                    and row["close"] > row["_ema20"]
-                    and row["close"] > row["_ema50"]
-                    and 50 <= row["_rsi"] <= 70
-                    and pd.notna(row["_relvol"]) and row["_relvol"] >= 1.2):
-                continue
-            lv = _swing_levels(d.iloc[:i + 1][["open", "high", "low",
-                                               "close", "volume"]], profile)
-            if not lv["ok"]:
-                continue
-            # score components from precomputed causal series (identical
-            # formulas to indicators.snapshot; avoids recomputing EMAs)
-            snap = {"trend": "uptrend" if row["_ema20"] > row["_ema50"]
-                    and (pd.isna(row["_ema200"])
-                         or row["_ema50"] > row["_ema200"])
-                    else "sideways/mixed",
-                    "rsi14": float(row["_rsi"]),
-                    "rel_volume": float(row["_relvol"]),
-                    "macd_hist": float("nan")}
-            comps = [(_trend_score(snap), 20), (_mom_score(snap), 15),
-                     (_rv_score(snap), 15)]
-            covered = sum(w for s, w in comps if s is not None)
-            score = (sum(s * w for s, w in comps if s is not None) / covered
-                     if covered else 0.0)
-            sig = _make_signal(sym, round(score, 1), lv["entry"], lv["stop"],
-                               lv["target1"], lv["target2"], profile,
-                               setup="Swing")
-            if "BUY SETUP" not in sig.classification:
-                continue
-            qty = _position_size(
-                capital, lv["entry"], lv["stop"],
-                float(risk_cfg.get("risk_per_trade_pct", 0.75)),
-                float(risk_cfg.get("max_single_position_pct", 25)),
-                float(risk_cfg.get("round_trip_cost_pct", 0.12)),
-                float(risk_cfg.get("slippage_pct_per_side", 0.03)))["quantity"]
-            cands.append({"symbol": sym, "entry": lv["entry"],
-                          "stop_loss": lv["stop"], "quantity": qty,
-                          "score": round(score, 1), "lv": lv})
-        cands.sort(key=lambda c: -c["score"])
-        existing = [{"symbol": s, "quantity": p["qty_open"],
-                     "entry": p["fill"], "stop_loss": p["stop"]}
-                    for s, p in positions.items()] + \
-                   [{"symbol": p["symbol"], "quantity": p["qty"],
-                     "entry": p["entry"], "stop_loss": p["stop"]}
-                    for p in pending]
-        capped = _apply_caps(cands, existing, capital, profile)
-        for c in capped:
-            if c["quantity"] <= 0:
-                continue
-            lv = c["lv"]
-            pending.append({
-                "symbol": c["symbol"], "signal_date": day,
-                "entry": lv["entry"], "no_chase": lv["no_chase_above"],
-                "stop": lv["stop"], "t1": lv["target1"], "t2": lv["target2"],
-                "qty": c["quantity"], "score": c["score"], "waited": 0})
-    # close anything still open at last close (labelled, charges applied)
-    for sym, pos in list(positions.items()):
-        d = data[sym]["df"]
-        last = d.iloc[-1]
-        pos["exits"].append((str(last["trading_date"]), pos["qty_open"],
-                             float(last["close"]) * (1 - slip)))
-        _close_trade(pos, str(last["trading_date"]), "end_of_data")
-
-    t = pd.DataFrame(trades)
-    # equal-weight universe buy-and-hold proxy (daily rebalanced, gross)
-    bench = {}
-    # daily equal-weight return, vectorised per symbol then averaged
-    daily = {}
-    for v in data.values():
-        d = v["df"]
-        elig = (d["close"].shift(1) >= min_price) & \
-            (d["_avgvol20"].shift(1) >= min_avg_vol)
-        ret = (d["close"] / d["close"].shift(1) - 1).where(elig)
-        for dt_, r in zip(d["trading_date"], ret):
-            if pd.notna(r) and dt_ not in v["ca"]:
-                daily.setdefault(dt_, []).append(float(r))
-    ew = {dt_: sum(rs) / len(rs) for dt_, rs in daily.items() if rs}
-    for label, lo, hi in (("train", calendar[0], test_start),
-                          ("test", test_start, calendar[-1]),
-                          ("overall", calendar[0], calendar[-1])):
-        rets = [ew[dt_] for dt_ in calendar if lo < dt_ <= hi and dt_ in ew]
-        bench[label] = {
-            "equal_weight_universe_return_pct": round(
-                (_math.prod(1 + r for r in rets) - 1) * 100, 2) if rets else None,
-            "sessions": len(rets),
-            "note": "daily-rebalanced equal-weight eligible-universe proxy, "
-                    "gross of costs; NOT an index (official index history "
-                    "UNAVAILABLE)"}
-    return {
-        "trades": t,
-        "overall": summ(t),
-        "in_sample": summ(t[t["sample"] == "in_sample"]) if len(t) else {"trades": 0},
-        "out_of_sample": summ(t[t["sample"] == "oos"]) if len(t) else {"trades": 0},
-        "by_regime": {k: summ(g) for k, g in t.groupby("regime")} if len(t) else {},
-        "skipped_outside_universe": skipped_universe,
-        "skipped_no_data": skipped_data,
-        "universe_note": ("point-in-time universe supplied" if universe_on
-                          else "WARNING: current-membership universe — survivorship bias flatters results"),
-    }
-
-# ---------------------------------------------------------------------------
-# Phase 3 proof: delivery charges + same-code swing backtest.
-# Signal code is the live code (signals.swing_levels + make_signal,
-# risk.position_size + apply_portfolio_limits, ranking component scores).
-# Historical scanner consensus cannot be replayed (no scanner archive), so
-# discovery = swing-setup scan over the eligible universe and score =
-# renormalised trend/momentum/relvol components; that deviation is stated
-# in every result. Levels, gates, caps and sizing are identical to live.
-# ---------------------------------------------------------------------------
-import math as _math
-from . import indicators as _ind
-from .ranking import trend_score as _trend_score, momentum_score as _mom_score, \
-    relvol_score as _rv_score
-from .risk import position_size as _position_size, \
-    apply_portfolio_limits as _apply_caps
-from .signals import swing_levels as _swing_levels, make_signal as _make_signal
-
-_CHARGE_DEFAULTS = {
-    "stt_pct_buy": 0.1, "stt_pct_sell": 0.1, "stamp_duty_pct_buy": 0.015,
-    "exchange_txn_pct": 0.00375, "sebi_pct": 0.0001,
-    "brokerage_pct": 0.03, "brokerage_cap_inr": 20.0, "gst_pct": 18.0,
-    "dp_charge_inr": 15.34, "slippage_pct_per_side": 0.05,
-}
-
-def delivery_charges(buy_value: float, sell_value: float,
-                     profile: dict | None = None,
-                     sell_legs: int = 1) -> dict:
-    """Itemised Indian delivery charges for one round trip.
-
-    Defaults (config `charges:` overrides): STT 0.1% both sides, stamp
-    duty 0.015% buy, exchange txn 0.00375%/side (BSE approx), SEBI
-    0.0001%/side, brokerage 0.03% capped Rs20 per executed order
-    (documented assumption — discount delivery brokerage is often Rs0;
-    set brokerage_pct: 0 to model that), GST 18% on brokerage+exchange
-    +SEBI, DP Rs15.34 per scrip per sell day (sell_legs = distinct
-    sell days). Slippage is NOT here; it is applied to fill prices.
-    """
-    cfg = {**_CHARGE_DEFAULTS, **((profile or {}).get("charges") or {})}
-    def _brok(v):
-        return min(v * cfg["brokerage_pct"] / 100, cfg["brokerage_cap_inr"]) \
-            if v > 0 else 0.0
-    brokerage = _brok(buy_value) + sell_legs * _brok(sell_value / sell_legs) \
-        if sell_value > 0 else _brok(buy_value)
-    exchange = (buy_value + sell_value) * cfg["exchange_txn_pct"] / 100
-    sebi = (buy_value + sell_value) * cfg["sebi_pct"] / 100
-    out = {
-        "brokerage": round(brokerage, 2),
-        "stt": round(buy_value * cfg["stt_pct_buy"] / 100
-                     + sell_value * cfg["stt_pct_sell"] / 100, 2),
-        "stamp_duty": round(buy_value * cfg["stamp_duty_pct_buy"] / 100, 2),
-        "exchange_txn": round(exchange, 2),
-        "sebi": round(sebi, 2),
-        "gst": round((brokerage + exchange + sebi) * cfg["gst_pct"] / 100, 2),
-        "dp_charge": round(cfg["dp_charge_inr"] * sell_legs, 2)
-        if sell_value > 0 else 0.0,
-    }
-    out["total"] = round(sum(out.values()), 2)
-    return out
-
-_CA_FACTORS = [0.1, 1/6, 0.2, 0.25, 1/3, 0.4, 3/7, 0.5, 5/9, 0.6, 2/3,
-               0.75, 0.8, 1.25, 4/3, 1.5, 2.0, 3.0, 5.0, 10.0]
-
-def _ca_suspect_dates(df: pd.DataFrame) -> set:
-    """Strong split/bonus suspects (unadjusted bars, no CA file): ratio
-    near a known factor, |return|>=15%, open already reflects factor."""
-    out = set()
-    close, open_ = df["close"], df["open"]
-    ratio = close / close.shift(1)
-    for i in range(1, len(df)):
-        r = ratio.iloc[i]
-        if pd.isna(r) or abs(r - 1) < 0.15:
+        # Optional signal-window gates isolate chronological train and test runs.
+        if signal_start is not None and day < str(signal_start)[:10]:
             continue
-        if min(abs(r / f - 1) for f in _CA_FACTORS) > 0.03:
+        if signal_end is not None and day > str(signal_end)[:10]:
             continue
-        if abs(close.iloc[i] / open_.iloc[i] - 1) > 0.10:
-            continue
-        out.add(str(df["trading_date"].iloc[i])[:10])
-    return out
-
-def _swing_metrics(t: pd.DataFrame, capital: float) -> dict:
-    if t is None or t.empty:
-        return {"trades": 0}
-    net, r = t["net_pnl"], t["net_r"]
-    wins, losses = net[net > 0], net[net <= 0]
-    eq = capital + net.cumsum()
-    return {
-        "trades": int(len(t)),
-        "win_rate_pct": round(100 * float((net > 0).mean()), 1),
-        "avg_net_r": round(float(r.mean()), 3),
-        "expectancy_inr": round(float(net.mean()), 2),
-        "total_net_pnl_inr": round(float(net.sum()), 2),
-        "total_net_return_pct_on_capital": round(100 * float(net.sum()) / capital, 2),
-        "profit_factor": round(float(wins.sum() / abs(losses.sum())), 2)
-        if len(losses) and losses.sum() else None,
-        "max_drawdown_pct_realised_equity": round(
-            float((eq / eq.cummax() - 1).min()) * 100, 2),
-        "avg_hold_sessions": round(float(t["hold_sessions"].mean()), 1),
-    }
-
-def run_swing_backtest(bars_by_symbol: dict, profile: dict,
-                       capital: float = 200000.0,
-                       test_start: str | None = None,
-                       entry_window_sessions: int = 5) -> dict:
-    """Same-code swing backtest. Signal at close t; entry trigger from
-    t+1 within entry_window_sessions (fill max(open, trigger), cancel
-    on gap above no-chase); partial 50% at T1, stop then to entry
-    (breakeven trail), rest to T2 / trailed stop / close<EMA20 (exit
-    next open) / 15-session time stop. Same-bar ambiguity: stop first.
-    Charges per delivery_charges(); slippage adverse per side.
-    CA-suspect trades excluded and counted, never adjusted silently.
-    """
-    cfg_ch = {**_CHARGE_DEFAULTS, **((profile or {}).get("charges") or {})}
-    slip = cfg_ch["slippage_pct_per_side"] / 100
-    filt = (profile or {}).get("filters", {})
-    min_price = float(filt.get("min_price_inr", 50))
-    min_avg_vol = float(filt.get("min_avg_daily_volume", 100000))
-    risk_cfg = (profile or {}).get("risk", {})
-
-    data = {}
-    for sym, df in (bars_by_symbol or {}).items():
-        d = df.copy()
-        if "trading_date" not in d.columns:
-            d["trading_date"] = pd.DatetimeIndex(d.index).strftime("%Y-%m-%d")
-        d["trading_date"] = d["trading_date"].astype(str).str[:10]
-        d = d.sort_values("trading_date").reset_index(drop=True)
-        d["_ema20"] = _ind.ema(d["close"], 20)
-        d["_ema50"] = _ind.ema(d["close"], 50)
-        d["_ema200"] = _ind.ema(d["close"], 200)
-        d["_rsi"] = _ind.rsi(d["close"])
-        d["_avgvol20"] = d["volume"].rolling(20).mean()
-        d["_relvol"] = d["volume"] / d["volume"].shift(1).rolling(20).mean()
-        data[sym] = {"df": d, "idx": {dt: i for i, dt in
-                                      enumerate(d["trading_date"])},
-                     "ca": _ca_suspect_dates(d)}
-    calendar = sorted({dt for v in data.values()
-                       for dt in v["df"]["trading_date"]})
-    if not calendar:
-        return {"trades": pd.DataFrame(), "overall": {"trades": 0},
-                "train": {"trades": 0}, "test": {"trades": 0},
-                "benchmark": {}, "excluded_ca_suspect_trades": 0,
-                "notes": ["no bars supplied"]}
-    if test_start is None:
-        test_start = calendar[int(len(calendar) * 0.6)]
-
-    positions, pending, trades = {}, [], []
-    excluded_ca = 0
-
-    def _close_trade(pos, exit_date, reason):
-        nonlocal excluded_ca
-        sell_value = sum(q * p for _, q, p in pos["exits"])
-        sell_days = len({d for d, _, _ in pos["exits"]})
-        ch = delivery_charges(pos["qty"] * pos["fill"], sell_value,
-                              profile, sell_legs=max(1, sell_days))
-        gross = sell_value - pos["qty"] * pos["fill"]
-        net = gross - ch["total"]
-        risk_inr = pos["qty"] * (pos["fill"] - pos["stop0"])
-        window_ca = [d for d in data[pos["symbol"]]["ca"]
-                     if pos["signal_date"] < d <= exit_date]
-        if window_ca:
-            excluded_ca += 1
-            return
-        trades.append({
-            "symbol": pos["symbol"], "signal_date": pos["signal_date"],
-            "entry_date": pos["entry_date"], "exit_date": exit_date,
-            "entry": round(pos["fill"], 2), "stop": pos["stop0"],
-            "target1": pos["t1"], "target2": pos["t2"],
-            "quantity": pos["qty"], "partial_qty": pos["partial_qty"],
-            "exit_reason": reason, "hold_sessions": pos["age"],
-            "gross_pnl": round(gross, 2), "charges": ch["total"],
-            "net_pnl": round(net, 2),
-            "net_r": round(net / risk_inr, 3) if risk_inr else 0.0,
-            "score": pos["score"],
-            "sample": "test" if pos["signal_date"] >= test_start else "train",
-        })
-
-    for day in calendar:
-        # --- manage open positions (incl. fills today handled below) ---
-        for sym in list(positions):
-            pos = positions[sym]
-            i = data[sym]["idx"].get(day)
-            if i is None or day <= pos["entry_date"]:
-                continue
-            bar = data[sym]["df"].iloc[i]
-            pos["age"] += 1
-            stop = pos["stop"]
-            if pos.get("exit_next_open"):
-                px = float(bar["open"]) * (1 - slip)
-                pos["exits"].append((day, pos["qty_open"], px))
-                _close_trade(pos, day, pos["exit_next_open"])
-                del positions[sym]; continue
-            if float(bar["low"]) <= stop:  # stop first, gap-aware
-                px = min(stop, float(bar["open"])) * (1 - slip)
-                pos["exits"].append((day, pos["qty_open"], px))
-                _close_trade(pos, day, "stop" if not pos["partial_done"]
-                             else "trailed_stop")
-                del positions[sym]; continue
-            if not pos["partial_done"] and float(bar["high"]) >= pos["t1"]:
-                pq = pos["qty"] // 2
-                if pq > 0:
-                    pos["exits"].append((day, pq, pos["t1"] * (1 - slip)))
-                    pos["partial_qty"] = pq
-                    pos["qty_open"] -= pq
-                pos["partial_done"] = True
-                pos["stop"] = pos["fill"]  # breakeven trail after T1
-            if pos["qty_open"] > 0 and float(bar["high"]) >= pos["t2"]:
-                pos["exits"].append((day, pos["qty_open"],
-                                     pos["t2"] * (1 - slip)))
-                _close_trade(pos, day, "target2")
-                del positions[sym]; continue
-            if pos["age"] >= int((profile.get("swing") or {})
-                                 .get("time_stop_sessions", 15)):
-                pos["exits"].append((day, pos["qty_open"],
-                                     float(bar["close"]) * (1 - slip)))
-                _close_trade(pos, day, "time_stop")
-                del positions[sym]; continue
-            ema20 = data[sym]["df"]["_ema20"].iloc[i]
-            if pd.notna(ema20) and float(bar["close"]) < float(ema20):
-                pos["exit_next_open"] = "ema20_invalidation"
-        # --- pending entries: trigger from t+1, no look-ahead ---
-        still = []
-        for p in pending:
-            if day <= p["signal_date"]:
-                still.append(p); continue
-            p["waited"] += 1
-            i = data[p["symbol"]]["idx"].get(day)
-            if i is None:
-                if p["waited"] <= entry_window_sessions:
-                    still.append(p)
-                continue
-            bar = data[p["symbol"]]["df"].iloc[i]
-            if float(bar["open"]) > p["no_chase"]:
-                continue  # gap beyond no-chase: cancelled, never chased
-            if float(bar["high"]) >= p["entry"]:
-                fill = max(float(bar["open"]), p["entry"]) * (1 + slip)
-                positions[p["symbol"]] = {
-                    **p, "fill": fill, "entry_date": day, "age": 0,
-                    "qty_open": p["qty"], "partial_qty": 0,
-                    "partial_done": False, "exits": [],
-                    "stop": p["stop"], "stop0": p["stop"]}
-                # same-bar stop check after fill (conservative)
-                if float(bar["low"]) <= p["stop"]:
-                    pos = positions.pop(p["symbol"])
-                    pos["exits"].append((day, pos["qty_open"],
-                                         p["stop"] * (1 - slip)))
-                    _close_trade(pos, day, "stop")
-            elif p["waited"] <= entry_window_sessions:
-                still.append(p)
-        pending = still
-        # --- new signals at close t ---
         cands = []
         for sym, v in data.items():
             if sym in positions or any(p["symbol"] == sym for p in pending):
@@ -827,5 +473,168 @@ def run_swing_backtest(bars_by_symbol: dict, profile: dict,
             "split/bonus suspect trades excluded and counted, never adjusted",
             "signal close t, trigger entry t+1..t+5, stop-first same bar, "
             "partial 50% T1 then stop to entry, EMA20 exit next open",
+        ],
+    }
+
+def _adjusted_frame(frame: pd.DataFrame, label: str) -> pd.DataFrame:
+    """Validate and normalise a source-labelled adjusted OHLCV frame."""
+    required = {"open", "high", "low", "close", "volume"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError(f"{label} missing required columns: {sorted(missing)}")
+    out = frame.copy()
+    if "trading_date" not in out.columns:
+        if not isinstance(out.index, pd.DatetimeIndex):
+            raise ValueError(f"{label} requires trading_date or DatetimeIndex")
+        out["trading_date"] = out.index.strftime("%Y-%m-%d")
+    out["trading_date"] = out["trading_date"].astype(str).str[:10]
+    if "adjustment_status" not in out.columns:
+        raise ValueError(f"{label} adjustment_status is missing; adjusted history cannot be verified")
+    if (out["adjustment_status"].isna().any()
+            or not out["adjustment_status"].astype(str).str.upper().eq("ADJUSTED").all()):
+        found = sorted(set(out["adjustment_status"].dropna().astype(str).str.upper()))
+        raise ValueError(f"{label} must contain only ADJUSTED bars; found {found}")
+    if ("source" not in out.columns
+            or out["source"].isna().any()
+            or not out["source"].astype(str).str.strip().ne("").all()):
+        raise ValueError(f"{label} source provenance is missing")
+    for column in ("open", "high", "low", "close", "volume"):
+        out[column] = pd.to_numeric(out[column], errors="coerce")
+        if out[column].isna().any() or not out[column].map(_math.isfinite).all():
+            raise ValueError(f"{label} contains missing or non-finite {column} values")
+    if ((out[["open", "high", "low", "close"]] <= 0).any().any()
+            or (out["volume"] < 0).any()
+            or (out["high"] < out[["open", "low", "close"]].max(axis=1)).any()
+            or (out["low"] > out[["open", "high", "close"]].min(axis=1)).any()):
+        raise ValueError(f"{label} contains invalid OHLCV relationships")
+    if "symbol" in out.columns:
+        symbols = set(out["symbol"].dropna().astype(str))
+        if symbols and symbols != {"^NSEI"} and label.startswith("NIFTY 50"):
+            raise ValueError(f"{label} must identify actual ^NSEI, found {sorted(symbols)}")
+    out = out.sort_values("trading_date").drop_duplicates("trading_date", keep="last")
+    return out.reset_index(drop=True)
+
+
+def _buy_hold_metrics(frame: pd.DataFrame, test_start: str) -> dict:
+    """Close-to-close buy-and-hold returns, split at the first test date."""
+    dates = frame["trading_date"].astype(str).tolist()
+    closes = frame["close"].astype(float).tolist()
+    if len(dates) < 2:
+        raise ValueError("benchmark requires at least two adjusted daily closes")
+    split = next((i for i, day in enumerate(dates) if day >= test_start), len(dates))
+    train_return = ((closes[split - 1] / closes[0] - 1) * 100
+                    if split >= 2 else None)
+    test_return = ((closes[-1] / closes[split - 1] - 1) * 100
+                   if split < len(dates) and split > 0 else None)
+    overall_return = (closes[-1] / closes[0] - 1) * 100
+    return {
+        "train": {"return_pct": round(train_return, 4) if train_return is not None else None,
+                  "start_date": dates[0], "end_date": dates[split - 1] if split else None,
+                  "sessions": max(0, split - 1)},
+        "test": {"return_pct": round(test_return, 4) if test_return is not None else None,
+                 "start_date": dates[split - 1] if split else None,
+                 "end_date": dates[-1] if split < len(dates) else None,
+                 "sessions": max(0, len(dates) - split)},
+        "overall": {"return_pct": round(overall_return, 4),
+                    "start_date": dates[0], "end_date": dates[-1],
+                    "sessions": len(dates) - 1},
+    }
+
+
+def run_adjusted_swing_backtest(bars_by_symbol: dict,
+                                benchmark_bars: pd.DataFrame,
+                                profile: dict,
+                                capital: float = 200000.0,
+                                test_start: str | None = None) -> dict:
+    """Phase C adjusted-history swing evidence against actual NIFTY 50 (^NSEI).
+
+    Stock and benchmark frames must explicitly identify bars as ADJUSTED
+    and carry source provenance. Training is physically truncated at the
+    split; test signals are enabled only from test_start. No network or
+    order execution occurs in this function.
+    """
+    if not bars_by_symbol:
+        raise ValueError("bars_by_symbol must contain adjusted stock history")
+    stocks = {str(sym): _adjusted_frame(df, f"stock {sym}")
+              for sym, df in bars_by_symbol.items()}
+    benchmark = _adjusted_frame(benchmark_bars, "NIFTY 50 benchmark ^NSEI")
+    common_dates = sorted(set(benchmark["trading_date"]).intersection(
+        *[set(df["trading_date"]) for df in stocks.values()]))
+    if len(common_dates) < 2:
+        raise ValueError("stock and ^NSEI history must share at least two sessions")
+    if test_start is None:
+        test_start = common_dates[int(len(common_dates) * 0.7)]
+    test_start = str(test_start)[:10]
+    if not (common_dates[0] < test_start <= common_dates[-1]):
+        raise ValueError("test_start must fall after the first common session and within history")
+
+    train_bars = {sym: df[df["trading_date"] < test_start].copy()
+                  for sym, df in stocks.items()}
+    train_bars = {sym: df for sym, df in train_bars.items() if len(df) >= 60}
+    train_dates = sorted({d for df in train_bars.values() for d in df["trading_date"]})
+    train_result = (run_swing_backtest(
+        train_bars, profile, capital=capital, test_start="9999-12-31",
+        signal_start=train_dates[0], signal_end=train_dates[-1])
+        if train_dates else {"trades": pd.DataFrame(), "excluded_ca_suspect_trades": 0,
+                             "pending_unfilled_at_end": 0})
+    test_result = run_swing_backtest(
+        stocks, profile, capital=capital, test_start=test_start,
+        signal_start=test_start)
+
+    train_trades = train_result["trades"].copy()
+    test_trades = test_result["trades"].copy()
+    if len(train_trades):
+        train_trades["sample"] = "train"
+    if len(test_trades):
+        test_trades["sample"] = "test"
+    trades = pd.concat([train_trades, test_trades], ignore_index=True)
+    slip = float(((profile or {}).get("charges") or {}).get(
+        "slippage_pct_per_side", _CHARGE_DEFAULTS["slippage_pct_per_side"])) / 100.0
+    if len(trades):
+        trades["charges_inr"] = trades["charges"].astype(float)
+        if slip > 0:
+            buy_actual = trades["quantity"].astype(float) * trades["entry"].astype(float)
+            sell_actual = trades["gross_pnl"].astype(float) + buy_actual
+            buy_slippage = buy_actual - buy_actual / (1 + slip)
+            sell_slippage = sell_actual * slip / (1 - slip)
+            trades["slippage_inr"] = (buy_slippage + sell_slippage).round(2)
+        else:
+            trades["slippage_inr"] = 0.0
+        trades["gross_pnl_after_slippage"] = trades["gross_pnl"]
+        trades["gross_pnl"] = (trades["gross_pnl"].astype(float)
+                               + trades["slippage_inr"].astype(float)).round(2)
+        trades["net_pnl"] = (trades["gross_pnl"].astype(float)
+                             - trades["charges_inr"].astype(float)
+                             - trades["slippage_inr"].astype(float)).round(2)
+
+    benchmark_meta = {
+        "symbol": "^NSEI",
+        "source": "; ".join(sorted(set(benchmark["source"].astype(str)))),
+        "adjustment_status": "ADJUSTED",
+        "returns": _buy_hold_metrics(benchmark, test_start),
+        "method": "actual NIFTY 50 (^NSEI) close-to-close buy-and-hold; no proxy",
+    }
+    strategy = {
+        "train": _swing_metrics(train_trades, capital) if len(train_trades) else {"trades": 0},
+        "test": _swing_metrics(test_trades, capital) if len(test_trades) else {"trades": 0},
+        "overall": _swing_metrics(trades, capital) if len(trades) else {"trades": 0},
+    }
+    return {
+        "trades": trades, "strategy": strategy, "benchmark": benchmark_meta,
+        "test_start": test_start,
+        "excluded_ca_suspect_trades": (
+            int(train_result.get("excluded_ca_suspect_trades", 0))
+            + int(test_result.get("excluded_ca_suspect_trades", 0))),
+        "pending_unfilled_at_end": (
+            int(train_result.get("pending_unfilled_at_end", 0))
+            + int(test_result.get("pending_unfilled_at_end", 0))),
+        "notes": [
+            "Adjusted OHLCV required and validated for every stock and ^NSEI benchmark.",
+            "Benchmark is actual NIFTY 50 (^NSEI) buy-and-hold, not a universe proxy.",
+            "Training history is physically truncated at test_start; test signals start at test_start.",
+            "Signal at close t; earliest entry is a later session; stop-first same-bar handling.",
+            "Delivery charges and adverse per-side slippage are itemised in INR.",
+            "yfinance is tier-3 unofficial delayed; delay is unknown and official verification is preferred.",
+            "Research evidence only; no profitability guarantee and no order placement.",
         ],
     }
