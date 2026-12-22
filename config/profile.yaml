@@ -68,7 +68,9 @@ swing:  # approved 22 Dec 2026; code-calculated levels, long-only
   target2_r: 2.5
   time_stop_sessions: 15
 data_quality:
+  yfinance_discrepancy_pct: 1.0  # flag fetched vs stored EOD close diff above this %
   stale_max_age_days: 1  # bars/scanner data older than this = STALE warning
+
 charges:  # Indian delivery charges, Phase 3 proof (configurable; verify
   # against broker contract note — rates change by exchange/SEBI circular)
   stt_pct_buy: 0.1          # delivery STT, both sides
@@ -81,3 +83,12 @@ charges:  # Indian delivery charges, Phase 3 proof (configurable; verify
   gst_pct: 18               # on brokerage + exchange txn + SEBI
   dp_charge_inr: 15.34      # per scrip per sell day (CDSL via broker, incl GST approx)
   slippage_pct_per_side: 0.05  # adverse fill assumption, documented
+
+yfinance:  # Phase A tier3 unofficial delayed source; opt-in only
+  enabled: false  # false = CLI never live-fetches unless --yfinance flag passed
+  cache_path: data/market/yfinance_cache.db
+  min_interval_seconds: 1.0  # throttle between upstream calls
+  max_retries: 2             # 403/429 are hard stops, never retried
+  backoff_base_seconds: 1.0
+  cache_ttl_hours: 12
+  discrepancy_pct: 1.0       # mirror of data_quality.yfinance_discrepancy_pct
