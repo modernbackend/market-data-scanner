@@ -69,3 +69,15 @@ swing:  # approved 22 Dec 2026; code-calculated levels, long-only
   time_stop_sessions: 15
 data_quality:
   stale_max_age_days: 1  # bars/scanner data older than this = STALE warning
+charges:  # Indian delivery charges, Phase 3 proof (configurable; verify
+  # against broker contract note — rates change by exchange/SEBI circular)
+  stt_pct_buy: 0.1          # delivery STT, both sides
+  stt_pct_sell: 0.1
+  stamp_duty_pct_buy: 0.015 # buy side only
+  exchange_txn_pct: 0.00375 # BSE equity approx (NSE ~0.00297); per side
+  sebi_pct: 0.0001          # Rs 10 per crore, per side
+  brokerage_pct: 0.03       # assumption: discount broker, capped per order
+  brokerage_cap_inr: 20     # per executed order (buy and each sell leg)
+  gst_pct: 18               # on brokerage + exchange txn + SEBI
+  dp_charge_inr: 15.34      # per scrip per sell day (CDSL via broker, incl GST approx)
+  slippage_pct_per_side: 0.05  # adverse fill assumption, documented

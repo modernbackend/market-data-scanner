@@ -29,7 +29,8 @@ from . import aggregate as agg_mod, filters as filt, ingest, ranking, report as 
 from .config import ROOT, load_profile, load_scanners, scanner_index, load_universe
 from .signals import make_signal, swing_levels
 from .risk import sizing_table, apply_portfolio_limits
-from .tracking import performance_report, append_predictions
+from .tracking import (performance_report, append_predictions,
+                       append_paper_trades, paper_performance)
 from . import instruments as inst_mod
 from .universes import candidate_symbols
 from . import eod as eod_mod, market_store as mstore
@@ -342,6 +343,19 @@ def cmd_report(args) -> int:
             "risk_reward": s.risk_reward, "confidence": s.confidence,
             "setup_score": s.setup_score, "strategy": "scanner-consensus",
         } for s in signals])
+        # Paper-trade log (Phase 3): automatic, idempotent by trade_key.
+        _scan = {r["symbol"]: r.get("scanners", "")
+                 for _, r in ranked.iterrows()}
+        append_paper_trades(ROOT / "logs/paper_trades.csv", [{
+            "signal_date": args.date, "symbol": s.symbol,
+            "scanner_ids": _scan.get(s.symbol, ""), "regime": "unknown",
+            "classification": s.classification, "strategy": "swing",
+            "entry": float(s.entry_zone), "stop_loss": s.stop_loss,
+            "target1": s.target1, "target2": s.target2,
+            "quantity": quantities.get(s.symbol, 0),
+        } for s in signals
+            if "BUY SETUP" in s.classification or "SELL SETUP" in s.classification
+            if quantities.get(s.symbol, 0) > 0], profile)
     print(f"report -> {out} ({len(ranked)} symbols, {len(signals)} conditional setups)")
     return 0
 
@@ -438,6 +452,59 @@ def cmd_analytics_shadow(args) -> int:
                      indent=2, default=str))
     return 0
 
+def cmd_backtest_swing(args) -> int:
+    """Phase 3 proof: same-code swing backtest over stored BSE bars."""
+    import datetime as dt, json, sqlite3
+    from .backtest import run_swing_backtest
+    profile = load_profile()
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    # Eligible-universe prefilter (point-in-time gates still applied in
+    # the backtest): equity-like series, enough history, ever-liquid.
+    bars = pd.read_sql(
+        "SELECT symbol, trading_date, open, high, low, close, volume "
+        "FROM ohlcv_bars WHERE exchange='BSE' AND symbol IS NOT NULL "
+        "AND symbol != '' AND close >= 50 "
+        "AND series IN ('A','B','T','X','XT','M','MT','Z','MS') "
+        "ORDER BY symbol, trading_date", con)  # equity groups; excl debt/ETF/govt
+    con.close()
+    by_symbol = {}
+    for sym, g in bars.groupby("symbol"):
+        if len(g) < 120:
+            continue
+        if g["volume"].rolling(20).mean().max() < 100000:
+            continue
+        by_symbol[str(sym)] = g.reset_index(drop=True)
+    capital = float(profile["capital_inr"]["default"])
+    res = run_swing_backtest(by_symbol, profile, capital=capital,
+                             test_start=args.test_start)
+    out = {k: res[k] for k in ("overall", "train", "test", "test_start",
+                               "benchmark", "excluded_ca_suspect_trades",
+                               "pending_unfilled_at_end", "notes")}
+    out["universe_symbols"] = len(by_symbol)
+    out["capital_inr"] = capital
+    if args.trades_out and len(res["trades"]):
+        res["trades"].to_csv(args.trades_out, index=False)
+        out["trades_out"] = args.trades_out
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+def cmd_eod_refresh_bse(args) -> int:
+    import datetime as dt, json
+    db = pathlib.Path(args.db) if args.db else ROOT / "data/market/market_data.db"
+    raw_dir = pathlib.Path(args.raw_dir) if args.raw_dir else ROOT / "data/raw"
+    target = dt.date.fromisoformat(args.target) if args.target else dt.date.today()
+    con = mstore.connect_market(db)
+    summary = eod_mod.refresh_bse_eod(con, raw_dir=raw_dir, target_date=target)
+    print(json.dumps(summary, indent=2, default=str))
+    return 0 if summary["status"] in ("OK", "UP_TO_DATE") else 1
+
+def cmd_paper_performance(_args) -> int:
+    import json
+    print(json.dumps(paper_performance(ROOT / "logs/paper_trades.csv"),
+                     indent=2, default=str))
+    return 0
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="stock_intel")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -472,6 +539,12 @@ def main(argv=None) -> int:
     q.add_argument("--source-url"); q.add_argument("--db")
     q.add_argument("--status", default="FAILED",
                    choices=["FAILED", "BLOCKED", "PARTIAL"])
+    q = sub.add_parser("backtest-swing")
+    q.add_argument("--db"); q.add_argument("--test-start")
+    q.add_argument("--trades-out")
+    q = sub.add_parser("eod-refresh-bse")
+    q.add_argument("--target"); q.add_argument("--db"); q.add_argument("--raw-dir")
+    sub.add_parser("paper-performance")
     q = sub.add_parser("analytics-shadow")
     q.add_argument("--as-of", required=True); q.add_argument("--db")
     q.add_argument("--out")
@@ -481,7 +554,10 @@ def main(argv=None) -> int:
             "performance": cmd_performance, "instruments": cmd_instruments,
             "eod-ingest": cmd_eod_ingest, "eod-coverage": cmd_eod_coverage,
             "eod-record-failure": cmd_eod_record_failure,
-            "analytics-shadow": cmd_analytics_shadow}[args.cmd](args)
+            "analytics-shadow": cmd_analytics_shadow,
+            "backtest-swing": cmd_backtest_swing,
+            "eod-refresh-bse": cmd_eod_refresh_bse,
+            "paper-performance": cmd_paper_performance}[args.cmd](args)
 
 if __name__ == "__main__":
     sys.exit(main())
