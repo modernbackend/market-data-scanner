@@ -2,7 +2,7 @@
 
 Status: implemented on PR #8 branch `feature/phaseB-day-trade`
 (same PR as the planning scaffold, per owner instruction), based on
-main `d85d55e` (Phase A PR #7 + Phase 3 PR #9 merged). Not merged;
+main `30105e7` (Phase A PR #7/#10 + Phase 3 PR #9 merged). Not merged;
 stopping for owner approval. Signals/research only: no orders, no
 credentials, no hardcoded symbols, no ML, no profitability claims.
 
@@ -69,13 +69,12 @@ volume-optional; delivery-vs-intraday DP/STT arithmetic; replay
 odds + small-sample verdict). CLI ORB check verified on synthetic
 CSV (CONFIRMED, range high 103, target 112.75).
 
-All suites: 114/114 PASS across governance 21, instruments 10,
+All suites: 133/133 PASS across governance 21, instruments 10,
 phase1 11, phase2-data 11, phase2-e2e 6, phase3.1 5+15+9,
-phase3-analytics 8, phase3-proof 4, phaseB 5, smoke 9.
-Phase A suite: 18/19 — `test_19_config_opt_in_defaults` fails with
-`KeyError: 'yfinance'` because main `d85d55e` profile.yaml lacks the
-yfinance section (pre-existing; PR #10 follow-up restoring it was
-already pending — not a Phase B change, left untouched here).
+phase3-analytics 8, phase3-proof 4, phaseA 19, phaseB 5, smoke 9.
+(An interim run on main d85d55e showed Phase A 18/19 from the then-
+missing yfinance config section; PR #10 restored it and the profile
+merge conflict was resolved keeping yfinance + daytrade sections.)
 Hardcoded-symbol audit PASS (0 production findings). Name/secret
 scans clean.
 
@@ -91,4 +90,3 @@ scans clean.
   current broker contract note / exchange circulars.
 - Replay assumes supplied bars are complete/correct; corporate
   actions, circuit limits, auction/closing-price fills not modelled.
-- Phase A config test failure above (PR #10) remains open on main.

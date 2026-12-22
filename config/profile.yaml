@@ -68,7 +68,9 @@ swing:  # approved 22 Dec 2026; code-calculated levels, long-only
   target2_r: 2.5
   time_stop_sessions: 15
 data_quality:
+  yfinance_discrepancy_pct: 1.0  # flag fetched vs stored EOD close diff above this %
   stale_max_age_days: 1  # bars/scanner data older than this = STALE warning
+
 charges:  # Indian delivery charges, Phase 3 proof (configurable; verify
   # against broker contract note — rates change by exchange/SEBI circular)
   stt_pct_buy: 0.1          # delivery STT, both sides
@@ -102,3 +104,11 @@ daytrade:  # Phase B ORB timer / staged scan / replay (IST)
   target_r: 1.5
   top_n: 25                 # provider bars fetched only for top N
   replay_quantity: 100      # for flat-brokerage effect in replay costs
+yfinance:  # Phase A tier3 unofficial delayed source; opt-in only
+  enabled: false  # false = CLI never live-fetches unless --yfinance flag passed
+  cache_path: data/market/yfinance_cache.db
+  min_interval_seconds: 1.0  # throttle between upstream calls
+  max_retries: 2             # 403/429 are hard stops, never retried
+  backoff_base_seconds: 1.0
+  cache_ttl_hours: 12
+  discrepancy_pct: 1.0       # mirror of data_quality.yfinance_discrepancy_pct
