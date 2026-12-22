@@ -490,11 +490,27 @@ def _adjusted_frame(frame: pd.DataFrame, label: str) -> pd.DataFrame:
     out["trading_date"] = out["trading_date"].astype(str).str[:10]
     if "adjustment_status" not in out.columns:
         raise ValueError(f"{label} adjustment_status is missing; adjusted history cannot be verified")
-    statuses = set(out["adjustment_status"].dropna().astype(str).str.upper())
-    if statuses != {"ADJUSTED"}:
-        raise ValueError(f"{label} must contain only ADJUSTED bars; found {sorted(statuses)}")
-    if "source" not in out.columns or not out["source"].notna().all():
+    if (out["adjustment_status"].isna().any()
+            or not out["adjustment_status"].astype(str).str.upper().eq("ADJUSTED").all()):
+        found = sorted(set(out["adjustment_status"].dropna().astype(str).str.upper()))
+        raise ValueError(f"{label} must contain only ADJUSTED bars; found {found}")
+    if ("source" not in out.columns
+            or out["source"].isna().any()
+            or not out["source"].astype(str).str.strip().ne("").all()):
         raise ValueError(f"{label} source provenance is missing")
+    for column in ("open", "high", "low", "close", "volume"):
+        out[column] = pd.to_numeric(out[column], errors="coerce")
+        if out[column].isna().any() or not out[column].map(_math.isfinite).all():
+            raise ValueError(f"{label} contains missing or non-finite {column} values")
+    if ((out[["open", "high", "low", "close"]] <= 0).any().any()
+            or (out["volume"] < 0).any()
+            or (out["high"] < out[["open", "low", "close"]].max(axis=1)).any()
+            or (out["low"] > out[["open", "high", "close"]].min(axis=1)).any()):
+        raise ValueError(f"{label} contains invalid OHLCV relationships")
+    if "symbol" in out.columns:
+        symbols = set(out["symbol"].dropna().astype(str))
+        if symbols and symbols != {"^NSEI"} and label.startswith("NIFTY 50"):
+            raise ValueError(f"{label} must identify actual ^NSEI, found {sorted(symbols)}")
     out = out.sort_values("trading_date").drop_duplicates("trading_date", keep="last")
     return out.reset_index(drop=True)
 
