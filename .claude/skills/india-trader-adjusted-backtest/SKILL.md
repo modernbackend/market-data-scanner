@@ -10,7 +10,7 @@ Use this skill when the user requests adjusted-history swing strategy evidence v
 ## Required inputs
 
 - A stock-history CSV with columns: `symbol,trading_date,open,high,low,close,volume,adjustment_status,source`.
-- A separate ^NSEI benchmark CSV with columns: `trading_date,open,high,low,close,volume,adjustment_status,source`.
+- A separate ^NSEI benchmark CSV with columns: `symbol,trading_date,open,high,low,close,volume,adjustment_status,source`; every `symbol` value must be `^NSEI`.
 - Every row in both files must explicitly say `adjustment_status=ADJUSTED`; every row must carry a non-empty source label.
 - A chronological `test_start` date. If omitted, the CLI selects a deterministic 70% common-history split; prefer an explicitly approved split for formal evidence.
 
