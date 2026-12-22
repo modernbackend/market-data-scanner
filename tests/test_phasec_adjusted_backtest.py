@@ -1,8 +1,8 @@
 """Phase C acceptance tests: adjusted-history swing evidence vs ^NSEI.
 
-All fixtures are synthetic and offline. These tests intentionally describe
-the Phase C contract before its implementation; do not add production code
-until Muse has run this test-only branch and posted the exact output.
+All fixtures are synthetic and offline. They verify the adjusted backtest
+contract, benchmark identity, explicit trading friction, no-lookahead and
+strict chronological train/test isolation.
 """
 import ast
 import datetime as dt
