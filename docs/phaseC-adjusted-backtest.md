@@ -61,4 +61,4 @@ credentials, order placement, or automatic execution.
 
 ## Reported Phase C run (22 Dec 2026)
 
-Muse's full validation and adjusted-history research results, including the universe-bias, exposure-mismatch, benchmark-underperformance, and data-provenance caveats, are documented in [`docs/reports/phaseC-adjusted-backtest-report.md`](reports/phaseC-adjusted-backtest-report.md). The held-out strategy result was +4.03% on the assumed ₹2 lakh capital versus +7.11% for ^NSEI buy-and-hold; this is not a profitability claim.
+Muse's full validation and adjusted-history research results, including the universe-bias, exposure-mismatch, benchmark-underperformance, and data-provenance caveats, are documented in [`docs/history/phaseC-adjusted-backtest-report.md`](history/phaseC-adjusted-backtest-report.md). The held-out strategy result was +4.03% on the assumed ₹2 lakh capital versus +7.11% for ^NSEI buy-and-hold; this is not a profitability claim.
