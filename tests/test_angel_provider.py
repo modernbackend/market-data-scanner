@@ -181,8 +181,9 @@ def test_08_secrets_are_not_in_repr_and_only_market_data_routes_are_used():
     assert all(any(token in path for token in
                    ("loginbypassword", "openapiscripmaster", "getcandledata")) for path in paths)
     assert not any(any(word in path for word in
-                       ("/order", "/portfolio", "/holding", "/position", "/login"))
+                       ("/order", "/portfolio", "/holding", "/position"))
                    for path in paths)
+    assert sum("loginbypassword" in path for path in paths) == 1
 
 
 def test_09_quote_batch_limit_is_enforced_before_transport():
