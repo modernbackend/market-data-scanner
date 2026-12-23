@@ -1,0 +1,64 @@
+# Declarative scheduler contract. The scheduler is provisioned externally;
+# this file documents the reviewed jobs and does not install or activate them.
+schema_version: 1
+timezone: Asia/Kolkata
+market_calendar: config/nse_holidays.json
+execution_policy: signals_only
+order_placement: false
+
+jobs:
+  - id: repo-premarket-report
+    enabled: true
+    description: Build the pre-market research report on NSE trading weekdays.
+    cron: "30 8 * * 1-5"
+    session_gate: NSE_TRADING_DAY
+    command:
+      - stock-intel
+      - report
+      - --date
+      - "{local_date}"
+      - --results
+      - "data/results-{local_date}.csv"
+    inputs:
+      - "Fresh, source-labelled scanner export for the local trading date."
+      - "No stale-result fallback; missing exports must remain unavailable."
+    output: "reports/{local_date}-premarket.md"
+    execution: signals_only
+    order_placement: false
+
+  - id: repo-intraday-monitor
+    enabled: true
+    description: Evaluate dynamically discovered candidates using completed 5-minute bars.
+    session_gate: NSE_REGULAR_SESSION
+    session_start_ist: "09:15"
+    session_end_ist: "15:30"
+    interval_minutes: 5
+    digest_minutes: 15
+    runner: external_orchestrator
+    command_template:
+      - stock-intel
+      - daytrade-orb
+      - --symbol
+      - "{discovered_symbol}"
+      - --bars
+      - "{completed_5m_bars_csv}"
+    inputs:
+      - "Discovered symbols from the current run; no static watchlist in scheduler config."
+      - "Completed, timestamped 5-minute OHLCV bars with source and delay labels."
+    output: "15-minute signal-only monitoring digest."
+    execution: signals_only
+    order_placement: false
+
+  - id: repo-bse-eod-refresh
+    enabled: true
+    description: Refresh official BSE EOD bars after publication.
+    cron: "30 19 * * 1-5"
+    session_gate: NSE_TRADING_DAY
+    command:
+      - stock-intel
+      - eod-refresh-bse
+    inputs:
+      - "Official BSE EOD publication; respect provider failures and rate limits."
+    output: "EOD coverage and ingestion status summary."
+    execution: signals_only
+    order_placement: false
