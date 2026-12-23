@@ -286,3 +286,71 @@ if __name__ == "__main__":
             print(f"FAIL {name}: {type(exc).__name__}: {exc}")
     print(f"{len(tests) - failed}/{len(tests)} PASS")
     raise SystemExit(1 if failed else 0)
+
+
+
+def test_17_legacy_jwt_authenticate_is_noop_without_login_secrets():
+    fake = FakeLoginTransport()
+    env = {
+        key: value for key, value in ENV.items()
+        if key not in ("ANGELONE_CLIENT_CODE", "ANGELONE_MPIN", "ANGELONE_TOTP_SECRET")
+    }
+    env["ANGELONE_JWT_TOKEN"] = "legacy-synthetic-jwt"
+    provider = make_provider(fake, env=env)
+    provider.authenticate("legacy-reference")
+    assert provider._headers()["Authorization"] == "Bearer legacy-synthetic-jwt"
+    assert fake.calls == []
+
+
+def test_18_rejected_login_latches_provider_without_second_network_attempt():
+    fake = FakeLoginTransport({
+        "status": False, "message": "synthetic rejection",
+        "errorcode": "AB1010", "data": None,
+    })
+    provider = make_provider(fake)
+    for _ in range(2):
+        try:
+            provider.authenticate("local-vault")
+            raise AssertionError("latched failed login must remain unavailable")
+        except ProviderUnavailable:
+            pass
+    assert len(fake.calls) == 1
+
+
+def test_19_mpin_and_totp_seed_are_not_retained_on_provider_instance():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    retained = repr(vars(provider))
+    assert ENV["ANGELONE_MPIN"] not in retained
+    assert ENV["ANGELONE_TOTP_SECRET"] not in retained
+    assert not hasattr(provider, "_mpin")
+    assert not hasattr(provider, "_totp_secret")
+
+
+def test_20_default_transport_refuses_redirects():
+    import urllib.error
+    from unittest.mock import Mock, patch
+    from urllib.request import HTTPRedirectHandler
+    from stock_intel.angel_provider import _default_transport
+
+    opener = Mock()
+    opener.open.side_effect = urllib.error.HTTPError(
+        LOGIN_URL, 302, "redirect", {}, None
+    )
+    with patch("urllib.request.build_opener", return_value=opener) as build:
+        try:
+            _default_transport(
+                "POST", LOGIN_URL,
+                headers={"Authorization": "Bearer synthetic-secret",
+                         "X-PrivateKey": "synthetic-key"},
+                json_body={"synthetic": True},
+            )
+            raise AssertionError("redirect response must fail closed")
+        except ProviderUnavailable:
+            pass
+    handlers = build.call_args.args
+    assert any(
+        isinstance(handler, HTTPRedirectHandler)
+        and type(handler).redirect_request is not HTTPRedirectHandler.redirect_request
+        for handler in handlers
+    )
