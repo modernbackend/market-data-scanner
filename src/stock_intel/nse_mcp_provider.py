@@ -12,6 +12,7 @@ import math
 import time
 import urllib.error
 import urllib.request
+from zoneinfo import ZoneInfo
 from collections.abc import Callable
 from typing import Any
 
@@ -31,6 +32,9 @@ SOURCE_HISTORY = "nse mcp bhavcopy"
 SOURCE_QUOTE = "nse mcp cmmkt"
 MIN_REQUEST_INTERVAL_SECONDS = 1.0
 MAX_HISTORY_DAYS = 93
+MAX_QUOTE_FRESHNESS_SECONDS = 900
+MAX_FUTURE_CLOCK_SKEW_SECONDS = 60
+IST = ZoneInfo("Asia/Kolkata")
 
 # Fixed allowlist: never invoke arbitrary tools returned by a remote server.
 READ_ONLY_TOOLS = {
@@ -98,10 +102,11 @@ class NseMcpProvider(MarketDataProvider):
         self._initialized: set[str] = set()
         self._server_tools: dict[str, dict[str, dict[str, Any]]] = {}
         self._last_request: dict[str, float] = {}
+        self._blocked_reason: str | None = None
 
     def _headers(self, endpoint: str) -> dict[str, str]:
         headers = {
-            "Accept": "application/json, text/event-stream",
+            "Accept": "application/json",
             "Content-Type": "application/json",
         }
         if endpoint in self._initialized:
@@ -109,6 +114,11 @@ class NseMcpProvider(MarketDataProvider):
         return headers
 
     def _post(self, endpoint: str, body: dict[str, Any]) -> Any:
+        if self._blocked_reason:
+            raise ProviderUnavailable(
+                "NSE MCP UNAVAILABLE: provider instance latched after HTTP "
+                + self._blocked_reason
+            )
         previous = self._last_request.get(endpoint)
         current = self._monotonic()
         if previous is not None:
@@ -121,7 +131,10 @@ class NseMcpProvider(MarketDataProvider):
                 "POST", endpoint, headers=self._headers(endpoint),
                 json_body=body, timeout=20,
             )
-        except ProviderUnavailable:
+        except ProviderUnavailable as exc:
+            message = str(exc)
+            if "HTTP 403" in message or "HTTP 429" in message:
+                self._blocked_reason = "403" if "HTTP 403" in message else "429"
             raise
         except Exception as exc:
             raise ProviderUnavailable(
@@ -161,14 +174,26 @@ class NseMcpProvider(MarketDataProvider):
         self._post(endpoint, {
             "jsonrpc": "2.0", "method": "notifications/initialized",
         })
-        listing = self._rpc(endpoint, "tools/list")
-        tools = listing.get("tools") if isinstance(listing, dict) else None
-        if not isinstance(tools, list):
-            raise ProviderUnavailable("NSE MCP UNAVAILABLE: malformed tools/list response")
         discovered: dict[str, dict[str, Any]] = {}
-        for tool in tools:
-            if isinstance(tool, dict) and isinstance(tool.get("name"), str):
-                discovered[tool["name"]] = tool
+        cursor: str | None = None
+        seen_cursors: set[str] = set()
+        for _ in range(100):
+            listing = self._rpc(endpoint, "tools/list", {"cursor": cursor} if cursor else None)
+            tools = listing.get("tools") if isinstance(listing, dict) else None
+            if not isinstance(tools, list):
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: malformed tools/list response")
+            for tool in tools:
+                if isinstance(tool, dict) and isinstance(tool.get("name"), str):
+                    discovered[tool["name"]] = tool
+            next_cursor = listing.get("nextCursor")
+            if next_cursor is None:
+                break
+            if not isinstance(next_cursor, str) or not next_cursor or next_cursor in seen_cursors:
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid tools/list pagination cursor")
+            seen_cursors.add(next_cursor)
+            cursor = next_cursor
+        else:
+            raise ProviderUnavailable("NSE MCP UNAVAILABLE: tools/list pagination limit exceeded")
         self._server_tools[endpoint] = discovered
 
     def call_tool(self, endpoint: str, name: str, arguments: dict[str, Any]) -> Any:
@@ -221,19 +246,22 @@ class NseMcpProvider(MarketDataProvider):
 
     @staticmethod
     def _timestamp(value: Any) -> dt.datetime:
+        parsed: dt.datetime | None = None
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             try:
-                return dt.datetime.fromtimestamp(float(value), tz=dt.timezone.utc)
+                parsed = dt.datetime.fromtimestamp(float(value), tz=dt.timezone.utc)
             except (OverflowError, OSError, ValueError):
-                pass
-        if isinstance(value, str):
+                parsed = None
+        elif isinstance(value, str):
             try:
-                parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
-                if parsed.tzinfo is not None:
-                    return parsed
+                parsed = dt.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
             except ValueError:
-                pass
-        raise ProviderUnavailable("NSE MCP UNAVAILABLE: source timestamp missing or invalid")
+                parsed = None
+        if parsed is None:
+            raise ProviderUnavailable("NSE MCP UNAVAILABLE: source timestamp missing or invalid")
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=IST)
+        return parsed
 
     @staticmethod
     def _number(value: Any, label: str) -> float:
@@ -272,40 +300,62 @@ class NseMcpProvider(MarketDataProvider):
         if not symbol.strip():
             raise ProviderUnavailable("NSE MCP UNAVAILABLE: symbol is required")
         months = max(1, min(3, math.ceil(((end_day - start_day).days + 1) / 30)))
-        payload = self.call_tool(BHAVCOPY_URL, "get_stock_history", {
-            "symbol": symbol.strip().upper(),
-            "months": months,
-            "endDate": end_day.isoformat(),
-        })
-        rows = self._rows(payload)
         retrieved = self._now()
         if retrieved.tzinfo is None:
             raise ProviderUnavailable("NSE MCP UNAVAILABLE: retrieval clock must be timezone-aware")
-        bars: list[OHLCVBar] = []
-        for row in rows:
-            day_value = row.get("date") or row.get("tradingDate") or row.get("timestamp")
-            trading_day = self._date(day_value, "history date")
-            if not start_day <= trading_day <= end_day:
-                continue
-            open_ = self._number(row.get("open"), "open")
-            high = self._number(row.get("high"), "high")
-            low = self._number(row.get("low"), "low")
-            close = self._number(row.get("close"), "close")
-            volume = self._number(row.get("volume"), "volume")
-            if min(open_, high, low, close) <= 0 or volume < 0 or high < max(open_, low, close) or low > min(open_, high, close):
-                raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid OHLCV values")
-            row_isin = str(row.get("isin") or (payload.get("isin", "") if isinstance(payload, dict) else ""))
-            if isin and row_isin and row_isin != isin:
-                raise ProviderUnavailable("NSE MCP UNAVAILABLE: instrument identity mismatch")
-            bars.append(OHLCVBar(
-                exchange="NSE", trading_date=trading_day,
-                open=open_, high=high, low=low, close=close, volume=volume,
-                source=SOURCE_HISTORY, retrieved_at=retrieved,
-                isin=row_isin, symbol=str(row.get("symbol") or symbol.strip().upper()),
-                security_code=str(row.get("securityCode") or ""),
-                adjustment_status="UNADJUSTED", interval="1d",
-                status=DataStatus.SECONDARY,
-            ))
+        requested_symbol = symbol.strip().upper()
+        collected: dict[dt.date, OHLCVBar] = {}
+        cursor_end = end_day
+        seen_cursors: set[dt.date] = set()
+        for _ in range(12):
+            payload = self.call_tool(BHAVCOPY_URL, "get_stock_history", {
+                "symbol": requested_symbol, "months": months,
+                "endDate": cursor_end.isoformat(),
+            })
+            if isinstance(payload, dict):
+                payload_symbol = payload.get("symbol")
+                if isinstance(payload_symbol, str) and payload_symbol.strip().upper() != requested_symbol:
+                    raise ProviderUnavailable("NSE MCP UNAVAILABLE: history symbol mismatch")
+            rows = self._rows(payload)
+            for row in rows:
+                row_symbol = row.get("symbol") or row.get("tradingSymbol")
+                if isinstance(row_symbol, str) and row_symbol.strip().upper().removesuffix("-EQ") != requested_symbol.removesuffix("-EQ"):
+                    raise ProviderUnavailable("NSE MCP UNAVAILABLE: history row symbol mismatch")
+                day_value = row.get("date") or row.get("tradingDate") or row.get("timestamp")
+                trading_day = self._date(day_value, "history date")
+                if not start_day <= trading_day <= end_day:
+                    continue
+                open_ = self._number(row.get("open"), "open")
+                high = self._number(row.get("high"), "high")
+                low = self._number(row.get("low"), "low")
+                close = self._number(row.get("close"), "close")
+                volume = self._number(row.get("volume"), "volume")
+                if min(open_, high, low, close) <= 0 or volume < 0 or high < max(open_, low, close) or low > min(open_, high, close):
+                    raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid OHLCV values")
+                row_isin = str(row.get("isin") or (payload.get("isin", "") if isinstance(payload, dict) else ""))
+                if isin and row_isin and row_isin != isin:
+                    raise ProviderUnavailable("NSE MCP UNAVAILABLE: instrument identity mismatch")
+                collected[trading_day] = OHLCVBar(
+                    exchange="NSE", trading_date=trading_day,
+                    open=open_, high=high, low=low, close=close, volume=volume,
+                    source=SOURCE_HISTORY, retrieved_at=retrieved,
+                    isin=row_isin, symbol=requested_symbol,
+                    security_code=str(row.get("securityCode") or ""),
+                    adjustment_status="UNADJUSTED", interval="1d",
+                    status=DataStatus.SECONDARY,
+                )
+            next_end = payload.get("next_end_date") if isinstance(payload, dict) else None
+            if next_end in (None, ""):
+                break
+            next_day = self._date(next_end, "history pagination cursor")
+            if next_day >= cursor_end or next_day in seen_cursors:
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid history pagination cursor")
+            seen_cursors.add(next_day)
+            cursor_end = next_day
+            if cursor_end < start_day:
+                break
+        else:
+            raise ProviderUnavailable("NSE MCP UNAVAILABLE: history pagination limit exceeded")
         return sorted(bars, key=lambda bar: bar.trading_date)
 
     def fetch_quotes(self, *, exchange: str, symbols: list[str]) -> list[Quote]:
@@ -317,34 +367,58 @@ class NseMcpProvider(MarketDataProvider):
             raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid symbol")
         status_payload = self.call_tool(CMMKT_URL, "cm_get_data_status", {})
         status_data = status_payload if isinstance(status_payload, dict) else {}
-        refresh_minutes = self._number(
-            status_data.get("refreshIntervalMinutes", 1), "refresh interval"
-        )
-        if refresh_minutes <= 0:
-            raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid refresh interval")
+        raw_interval = status_data.get("crawlIntervalMinutes")
+        interval_valid = raw_interval is not None
+        refresh_minutes = 0.0
+        if interval_valid:
+            try:
+                refresh_minutes = self._number(raw_interval, "refresh interval")
+                interval_valid = refresh_minutes > 0
+            except ProviderUnavailable:
+                interval_valid = False
+        freshness_limit = min(refresh_minutes * 60.0, MAX_QUOTE_FRESHNESS_SECONDS) if interval_valid else 0.0
         retrieved = self._now()
         if retrieved.tzinfo is None:
             raise ProviderUnavailable("NSE MCP UNAVAILABLE: retrieval clock must be timezone-aware")
+        retrieved_utc = retrieved.astimezone(dt.timezone.utc)
         quotes: list[Quote] = []
         for requested in symbols:
+            requested_symbol = requested.strip().upper()
             payload = self.call_tool(CMMKT_URL, "cm_get_stock_quote", {
-                "symbol": requested.strip().upper(),
+                "symbol": requested_symbol,
             })
             if not isinstance(payload, dict):
                 raise ProviderUnavailable("NSE MCP UNAVAILABLE: malformed quote")
-            price = self._number(payload.get("ltp"), "last price")
+            stock = payload.get("stock")
+            if not isinstance(stock, dict):
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: malformed nested quote stock")
+            actual_symbol = stock.get("symbol")
+            if not isinstance(actual_symbol, str) or actual_symbol.strip().upper().removesuffix("-EQ") != requested_symbol.removesuffix("-EQ"):
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: quote symbol mismatch")
+            price = self._number(stock.get("lastTradedPrice"), "last price")
             if price <= 0:
                 raise ProviderUnavailable("NSE MCP UNAVAILABLE: invalid last price")
-            observed = self._timestamp(payload.get("latestTimestamp"))
-            delay = max(0.0, (retrieved - observed).total_seconds())
-            freshness_limit = refresh_minutes * 60.0
-            status = DataStatus.STALE if delay > freshness_limit else DataStatus.SECONDARY
+            observed = self._timestamp(stock.get("latestTimestamp"))
+            observed_age = (retrieved_utc - observed.astimezone(dt.timezone.utc)).total_seconds()
+            if observed_age < -MAX_FUTURE_CLOCK_SKEW_SECONDS:
+                raise ProviderUnavailable("NSE MCP UNAVAILABLE: quote timestamp is in the future")
+            delay = max(0.0, observed_age)
+            cache_age = None
+            if payload.get("updatedAt") is not None:
+                cache_age = (retrieved_utc - self._timestamp(payload["updatedAt"]).astimezone(dt.timezone.utc)).total_seconds()
+                if cache_age < -MAX_FUTURE_CLOCK_SKEW_SECONDS:
+                    raise ProviderUnavailable("NSE MCP UNAVAILABLE: quote cache timestamp is in the future")
+            stale = (
+                not interval_valid or delay > freshness_limit
+                or (cache_age is not None and cache_age > freshness_limit)
+            )
             quotes.append(Quote(
-                exchange="NSE", symbol=str(payload.get("symbol") or requested.strip().upper()),
+                exchange="NSE", symbol=actual_symbol.strip().upper(),
                 last_price=price, observed_at=observed, source=SOURCE_QUOTE,
-                retrieved_at=retrieved, isin=str(payload.get("isin") or ""),
-                security_code=str(payload.get("securityCode") or ""),
-                status=status, delay_seconds=delay,
+                retrieved_at=retrieved, isin=str(stock.get("isin") or ""),
+                security_code=str(stock.get("securityCode") or ""),
+                status=DataStatus.STALE if stale else DataStatus.SECONDARY,
+                delay_seconds=delay,
             ))
         return quotes
 
