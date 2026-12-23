@@ -266,7 +266,6 @@ def test_15_epoch_exchange_timestamp_is_parsed_as_aware_ist():
     assert parsed.tzinfo is not None
     assert parsed.utcoffset() == dt.timedelta(hours=5, minutes=30)
 
-
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
