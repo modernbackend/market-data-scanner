@@ -69,7 +69,7 @@ def authenticate(provider, credential_ref, env=ENV):
     # Login secrets are intentionally read at authenticate() time, not
     # retained on the provider constructed above.
     with patch.dict("os.environ", env, clear=True):
-        authenticate(provider, credential_ref)
+        provider.authenticate(credential_ref)
 
 
 def test_01_provider_can_be_constructed_without_pre_minted_jwt():
