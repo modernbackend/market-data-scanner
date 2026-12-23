@@ -476,6 +476,18 @@ def test_27_market_session_is_runtime_configurable():
     assert after.market_closed is True
 
 
+def test_28_initialize_and_tools_call_advertise_json_and_event_stream():
+    fake = FakeMCPTransport()
+    make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])
+    relevant = [
+        call for call in fake.calls
+        if call[3] and call[3].get("method") in ("initialize", "tools/call")
+    ]
+    assert relevant
+    assert all(call[2].get("Accept") == "application/json, text/event-stream"
+               for call in relevant)
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
