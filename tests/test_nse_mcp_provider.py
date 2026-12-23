@@ -421,6 +421,55 @@ def test_23_history_pagination_is_followed_until_requested_start_is_covered():
         dt.date(2026, 12, 1), dt.date(2026, 12, 22)
     ]
 
+
+def test_24_market_closed_flag_is_false_during_configured_session():
+    fake = FakeMCPTransport()
+    quote = make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert quote.market_closed is False
+
+
+def test_25_market_closed_flag_is_true_outside_session_boundaries():
+    fake = FakeMCPTransport()
+    before = make_provider(
+        fake, now=lambda: dt.datetime(2026, 12, 23, 9, 14, tzinfo=NOW.tzinfo)
+    ).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    after = make_provider(
+        fake, now=lambda: dt.datetime(2026, 12, 23, 15, 30, tzinfo=NOW.tzinfo)
+    ).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert before.market_closed is True
+    assert after.market_closed is True
+
+
+def test_26_market_closed_flag_is_true_on_configured_non_trading_weekday():
+    fake = FakeMCPTransport()
+    saturday = dt.datetime(2026, 12, 26, 10, 5, tzinfo=NOW.tzinfo)
+    quote = make_provider(fake, now=lambda: saturday).fetch_quotes(
+        exchange="NSE", symbols=["SYNTHCO"]
+    )[0]
+    assert quote.market_closed is True
+
+
+def test_27_market_session_is_runtime_configurable():
+    fake = FakeMCPTransport()
+    provider = make_provider(
+        fake,
+        session_open=dt.time(10, 0),
+        session_close=dt.time(11, 0),
+        session_timezone="Asia/Kolkata",
+    )
+    during = provider.fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert during.market_closed is False
+
+    after = make_provider(
+        FakeMCPTransport(),
+        now=lambda: dt.datetime(2026, 12, 23, 11, 1, tzinfo=NOW.tzinfo),
+        session_open="10:00",
+        session_close="11:00",
+        session_timezone="Asia/Kolkata",
+    ).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert after.market_closed is True
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
