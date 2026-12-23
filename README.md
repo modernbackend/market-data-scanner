@@ -69,12 +69,14 @@ Fundamentals/news (research step, sourced) ────────────�
 
 ```bash
 cd ~/workspace/stock-intelligence
-python3 -m pip install -r requirements.txt   # pandas, numpy, PyYAML
-export PYTHONPATH=src
+python3 -m pip install -r requirements.lock
+python3 -m pip install --no-deps --no-build-isolation -e .  # editable install required
 
-python3 -m stock_intel.cli sample            # Fri 18 Dec 2026 sample (SC04 reserve excluded)
-python3 tests/test_smoke.py                  # smoke tests
-python3 -m stock_intel.cli performance       # prediction-vs-actual summary
+stock-intel sample                            # installed console entry point
+python -m pytest -q                           # pytest suite
+PYTHONPATH=src python3 tests/test_smoke.py    # legacy direct-script compatibility
+python scripts/audit_hardcoded_symbols.py     # governance audit
+stock-intel performance                       # prediction-vs-actual summary
 ```
 
 Daily flow (manual/scheduled):
@@ -176,12 +178,18 @@ service account you own) or PostgreSQL (psycopg). Neither is required.
 ## Deployment
 
 **Primary orchestrator: Muse scheduled report** — a weekday 08:30 IST
-Asia/Kolkata job (already scheduled separately; this repo does not create
-schedules) that: checks NSE holidays, ingests scanner exports, runs this
-pipeline, does the sourced market/fundamental/news research, fills report
+Asia/Kolkata job (provisioned separately; the repository does not install
+scheduler services) that checks NSE holidays, ingests scanner exports, runs
+this pipeline, performs sourced market/fundamental/news research, fills report
 Sections A–H, logs predictions, and delivers in chat. A 09:32 IST recheck
 validates gap/triggers after the open (VWAP/opening-range do not exist
 pre-market and are never fabricated).
+
+The reviewable scheduler contract is `config/schedules.yaml`. It
+records the 08:30 pre-market report, 5-minute intraday monitor with 15-minute
+digest, and 19:30 BSE EOD refresh in Asia/Kolkata. It is declarative only:
+external scheduler provisioning remains separate, and the intraday runner
+requires dynamically discovered symbols plus completed, source-labelled bars.
 
 Alternatives:
 - **Local cron/systemd**: `30 8 * * 1-5 cd ~/workspace/stock-intelligence && PYTHONPATH=src python3 -m stock_intel.cli report --date $(date +\%F) --results data/results-$(date +\%F).csv` — still needs exports + research inputs prepared.
@@ -189,6 +197,35 @@ Alternatives:
   workflow (schedule → fetch/export reminder → aggregate → indicators →
   AI research → report → notify). Any scheduler works; the Python package
   is the engine.
+
+
+### Packaging and scheduler boundaries
+
+- **Editable-only installation is supported in this phase.** Use
+  `python -m pip install --no-deps --no-build-isolation -e .` from the
+  repository root. The CLI resolves configuration, sample data, and runtime
+  stores using repository-relative paths; a normal wheel/non-editable
+  `pip install .` relocates the package and is not currently supported.
+  Do not treat the console entry point as a self-contained installed
+  application until data/config path resolution is moved behind an explicit
+  repository-root or user-config setting.
+- **Schedules are reviewable documentation, not an active scheduler.**
+  `config/schedules.yaml` is not loaded or enforced by application code.
+  An external orchestrator must implement the timezone, holiday/session
+  gates, command arguments, and input preparation. The pre-market job does
+  not itself ingest Chartink exports; those inputs must be supplied first.
+  The intraday job remains disabled until D0 validates bar timestamps,
+  cache freshness and forming-bar exclusion and provides
+  `completed_5m_bars_csv`. The BSE EOD command's default target date uses
+  the host's local date; an external scheduler should pass an explicit
+  Asia/Kolkata trading date.
+- **Ruff and mypy are configured but currently non-gating.** Claude's review
+  found 109 Ruff findings and a mypy internal error with the pinned versions.
+  CI intentionally gates tests, legacy direct-script compatibility and the
+  hardcoded-symbol audit only; green CI is not a lint/type-check pass.
+  Follow-up: resolve the existing Ruff findings and mypy compatibility
+  failure, then add both commands as required CI steps in a separate
+  engineering-tooling change.
 
 ## Error handling & monitoring
 
@@ -200,11 +237,10 @@ Alternatives:
   scanner/strategy evidence at 30/60/90 trading days and demote losers in
   `config/scanners.yaml` (`signal_eligible: false`) rather than deleting
   history.
-- Tests: `python3 tests/test_dynamic_universe_governance.py` (no hardcoded symbols, dynamic discovery/monitoring), `python3 tests/test_smoke.py` (audited-config shape/category
-  quotas, broken/reserve exclusion, low-weight aggregation, liquidity
-  overlay, sample pipeline: raw 277-row/202-symbol Friday file aggregates
-  to 177 symbols under the merged config because reserve SC04's 56 rows no
-  longer contribute; top two tie at 5 scanners / 4 categories).
+- Tests: `python -m pytest -q` is the primary suite. Existing files
+  remain directly runnable with `PYTHONPATH=src python3 tests/test_*.py`;
+  CI exercises both paths. `scripts/audit_hardcoded_symbols.py` runs
+  the production/config governance checks.
 
 ## Project structure
 

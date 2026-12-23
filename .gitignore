@@ -1,4 +1,6 @@
 # Python
+build/
+*.egg-info/
 __pycache__/
 *.py[cod]
 .venv/
