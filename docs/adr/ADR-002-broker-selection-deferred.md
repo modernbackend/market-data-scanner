@@ -19,4 +19,4 @@ intraday monitoring continues on existing delayed public sources with
 timestamps labelled. Broker integration status = **BLOCKED**
 (interface SCAFFOLDED, mock-tested), never IMPLEMENTED/INTEGRATED.
 Revisit when the user selects a provider; then follow the checklist in
-`broker-capability-matrix.md`. Data-only forever: no order endpoints.
+`../broker-capability-matrix.md`. Data-only forever: no order endpoints.
