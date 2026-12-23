@@ -77,6 +77,11 @@ def _default_transport(
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read()
+    except urllib.error.HTTPError as exc:
+        # Do not retry blocked/rate-limited requests or expose response bodies.
+        raise ProviderUnavailable(
+            f"Angel One SmartAPI UNAVAILABLE: HTTP {exc.code}"
+        ) from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise ProviderUnavailable(
             f"Angel One SmartAPI UNAVAILABLE: transport failure ({type(exc).__name__})"
@@ -167,7 +172,7 @@ class AngelProvider(BrokerDataProvider):
                 "Angel One SmartAPI UNAVAILABLE: transport error "
                 f"({type(exc).__name__})"
             ) from None
-        if isinstance(response, dict) and response.get("status") is False:
+        if isinstance(response, dict) and "status" in response and response["status"] is not True:
             code = str(response.get("errorcode") or "provider_error")
             raise ProviderUnavailable(
                 f"Angel One SmartAPI UNAVAILABLE: provider rejected request ({code})"
@@ -252,9 +257,19 @@ class AngelProvider(BrokerDataProvider):
                 except ValueError:
                     continue
             if parsed is None:
-                raise ProviderUnavailable(
-                    "Angel One SmartAPI UNAVAILABLE: invalid source timestamp"
-                )
+                # Some SmartAPI payload variants encode exchange time as
+                # Unix seconds (or milliseconds) rather than ISO text.
+                try:
+                    epoch = float(raw)
+                    if not math.isfinite(epoch):
+                        raise ValueError
+                    if abs(epoch) >= 100_000_000_000:
+                        epoch /= 1000.0
+                    parsed = dt.datetime.fromtimestamp(epoch, tz=IST)
+                except (ValueError, OverflowError, OSError):
+                    raise ProviderUnavailable(
+                        "Angel One SmartAPI UNAVAILABLE: invalid source timestamp"
+                    ) from None
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=IST)
         return parsed
@@ -305,6 +320,10 @@ class AngelProvider(BrokerDataProvider):
             raise ProviderUnavailable(
                 "Angel One SmartAPI UNAVAILABLE: instrument mapping required"
             )
+        if isin and instrument["isin"] and instrument["isin"] != isin:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: symbol/ISIN identity mismatch"
+            )
         payload = self._request("POST", CANDLE_URL, json_body={
             "exchange": exchange,
             "symboltoken": instrument["security_code"],
@@ -328,9 +347,12 @@ class AngelProvider(BrokerDataProvider):
             values = [self._number(row[i], field) for i, field in
                       zip(range(1, 6), ("open", "high", "low", "close", "volume"))]
             open_, high, low, close, volume = values
-            if low > min(open_, close) or high < max(open_, close) or high < low:
+            if (min(open_, high, low, close) <= 0 or volume < 0
+                    or low > min(open_, close)
+                    or high < max(open_, close)
+                    or high < low):
                 raise ProviderUnavailable(
-                    "Angel One SmartAPI UNAVAILABLE: invalid OHLC relationships"
+                    "Angel One SmartAPI UNAVAILABLE: invalid OHLCV values/relationships"
                 )
             if start <= observed.date() <= end:
                 bars.append(OHLCVBar(
@@ -384,6 +406,11 @@ class AngelProvider(BrokerDataProvider):
         })
         data = payload.get("data") if isinstance(payload, dict) else None
         fetched = data.get("fetched") if isinstance(data, dict) else None
+        unfetched = data.get("unfetched", []) if isinstance(data, dict) else []
+        if unfetched:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: provider returned unfetched symbols"
+            )
         if not isinstance(fetched, list):
             raise ProviderUnavailable(
                 "Angel One SmartAPI UNAVAILABLE: malformed quote response"
@@ -400,6 +427,10 @@ class AngelProvider(BrokerDataProvider):
             observed_value = item.get("exchFeedTime") or item.get("exchTradeTime")
             observed = self._parse_timestamp(observed_value)
             price = self._number(item.get("ltp"), "last traded price")
+            if price <= 0:
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: invalid last traded price"
+                )
             quotes.append(Quote(
                 exchange=exchange,
                 symbol=instrument["symbol"],
