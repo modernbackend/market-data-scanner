@@ -1,16 +1,21 @@
-"""Read-only Angel One SmartAPI market-data adapter (P1).
+"""Read-only Angel One SmartAPI market-data adapter with runtime TOTP login.
 
-Credentials are captured from the process environment at construction time.
-No login/TOTP, order, portfolio, account, holdings, positions or WebSocket
-routes are implemented. Tests inject a deterministic transport and never
-make network calls.
+Credentials are captured from process environment at construction time.
+Authentication mints a JWT through loginByPassword; the adapter exposes only
+market-data routes. Tests inject a deterministic transport and never make
+network calls.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import datetime as dt
+import hashlib
+import hmac
 import json
 import math
 import os
+import struct
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -39,14 +44,25 @@ QUOTE_URL = (
     "https://apiconnect.angelone.in/rest/secure/angelbroking/"
     "market/v1/quote/"
 )
+LOGIN_URL = (
+    "https://apiconnect.angelone.in/rest/auth/angelbroking/"
+    "user/v1/loginByPassword"
+)
 IST = ZoneInfo("Asia/Kolkata")
-ENV_NAMES = (
+BASE_ENV_NAMES = (
     "ANGELONE_API_KEY",
-    "ANGELONE_JWT_TOKEN",
     "ANGELONE_CLIENT_LOCAL_IP",
     "ANGELONE_CLIENT_PUBLIC_IP",
     "ANGELONE_MAC_ADDRESS",
 )
+LOGIN_ENV_NAMES = (
+    "ANGELONE_CLIENT_CODE",
+    "ANGELONE_MPIN",
+    "ANGELONE_TOTP_SECRET",
+)
+LEGACY_JWT_ENV = "ANGELONE_JWT_TOKEN"
+TOTP_PERIOD_SECONDS = 30
+TOTP_DIGITS = 6
 EXCHANGE_SEGMENTS = {"NSE": "nse_cm", "BSE": "bse_cm"}
 INTERVALS = {
     "1m": "ONE_MINUTE",
@@ -75,7 +91,12 @@ def _default_transport(
     body = None if json_body is None else json.dumps(json_body).encode("utf-8")
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, response_headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(NoRedirectHandler())
+        with opener.open(request, timeout=timeout) as response:
             raw = response.read()
     except urllib.error.HTTPError as exc:
         # Do not retry blocked/rate-limited requests or expose response bodies.
@@ -95,10 +116,11 @@ def _default_transport(
 
 
 class AngelProvider(BrokerDataProvider):
-    """Read-only Angel One SmartAPI adapter.
+    """Read-only SmartAPI provider; login secrets are environment-only.
 
-    The five required values are read from environment variables only.
-    They are never included in repr, exception messages or request logs.
+    A pre-minted JWT remains accepted for backwards compatibility with P1.
+    When no JWT is supplied, client code, MPIN and TOTP seed are required and
+    authenticate() mints a short-lived JWT at runtime.
     """
 
     name = "angelone"
@@ -111,14 +133,20 @@ class AngelProvider(BrokerDataProvider):
         transport: Transport | None = None,
         now: Callable[[], dt.datetime] | None = None,
     ) -> None:
-        missing = [key for key in ENV_NAMES if not os.environ.get(key, "").strip()]
+        missing = [key for key in BASE_ENV_NAMES if not os.environ.get(key, "").strip()]
+        has_legacy_jwt = bool(os.environ.get(LEGACY_JWT_ENV, "").strip())
+        required_auth = () if has_legacy_jwt else LOGIN_ENV_NAMES
+        missing.extend(key for key in required_auth if not os.environ.get(key, "").strip())
         if missing:
             raise ProviderUnavailable(
                 "Angel One SmartAPI configuration UNAVAILABLE; missing environment "
                 "variables: " + ", ".join(missing)
             )
         self._api_key = os.environ["ANGELONE_API_KEY"].strip()
-        self._jwt_token = os.environ["ANGELONE_JWT_TOKEN"].strip()
+        self._jwt_token: str | None = (
+            os.environ.get(LEGACY_JWT_ENV, "").strip() or None
+        )
+        self._auth_failed = False
         self._local_ip = os.environ["ANGELONE_CLIENT_LOCAL_IP"].strip()
         self._public_ip = os.environ["ANGELONE_CLIENT_PUBLIC_IP"].strip()
         self._mac_address = os.environ["ANGELONE_MAC_ADDRESS"].strip()
@@ -130,27 +158,108 @@ class AngelProvider(BrokerDataProvider):
         return "AngelProvider(name='angelone', credentials='<redacted>')"
 
     def authenticate(self, credential_ref: str) -> None:
-        """Validate a non-secret reference label; runtime env holds auth data."""
+        """Mint a SmartAPI JWT using runtime-only MPIN and RFC 6238 TOTP.
+
+        credential_ref is a non-secret vault/reference label required by the
+        provider interface; secret values are read only from process env.
+        """
+        # A JWT-only legacy configuration remains a no-op. If login
+        # credentials are also available at call time, prefer the P2 login
+        # path so explicit re-authentication can replace (or clear) a stale JWT.
+        login_credentials_available = all(
+            os.environ.get(key, "").strip() for key in LOGIN_ENV_NAMES
+        )
+        if self._jwt_token and not login_credentials_available:
+            return
+        if self._auth_failed:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: login is latched after a previous failure"
+            )
         if not isinstance(credential_ref, str) or not credential_ref.strip():
+            self._auth_failed = True
             raise ProviderUnavailable(
                 "Angel One SmartAPI UNAVAILABLE: credential reference is required"
             )
+        client_code = os.environ.get("ANGELONE_CLIENT_CODE", "").strip()
+        mpin = os.environ.get("ANGELONE_MPIN", "").strip()
+        totp_secret = os.environ.get("ANGELONE_TOTP_SECRET", "").strip()
+        if not client_code or not mpin or not totp_secret:
+            self._auth_failed = True
+            raise ProviderUnavailable(
+                "Angel One SmartAPI configuration UNAVAILABLE: login credentials missing"
+            )
+        self._jwt_token = None
+        totp = None
+        try:
+            totp = self._generate_totp(totp_secret, self._now())
+            payload = self._request(
+                "POST", LOGIN_URL,
+                json_body={"clientcode": client_code, "password": mpin, "totp": totp},
+                headers=self._base_headers(),
+            )
+            data = payload.get("data") if isinstance(payload, dict) else None
+            token = data.get("jwtToken") if isinstance(data, dict) else None
+            if not isinstance(token, str) or not token.strip():
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: login response did not contain a JWT"
+                )
+            token = token.strip()
+            if token.lower().startswith("bearer "):
+                token = token[7:].strip()
+            if not token:
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: login response contained an empty JWT"
+                )
+            self._jwt_token = token
+        except ProviderUnavailable:
+            self._jwt_token = None
+            self._auth_failed = True
+            raise
+        finally:
+            client_code = mpin = totp_secret = totp = None
+
+    @staticmethod
+    def _generate_totp(secret: str, now: dt.datetime) -> str:
+        """Generate a six-digit RFC 6238 TOTP (HMAC-SHA1, 30-second step)."""
+        if not isinstance(now, dt.datetime) or now.tzinfo is None:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: authentication clock must be timezone-aware"
+            )
+        try:
+            compact = "".join(secret.split()).upper()
+            key = base64.b32decode(
+                compact + "=" * ((8 - len(compact) % 8) % 8),
+                casefold=True,
+            )
+        except (binascii.Error, ValueError):
+            raise ProviderUnavailable(
+                "Angel One SmartAPI configuration UNAVAILABLE: invalid TOTP secret"
+            ) from None
+        if not key:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI configuration UNAVAILABLE: invalid TOTP secret"
+            )
+        counter = int(now.timestamp()) // TOTP_PERIOD_SECONDS
+        digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+        offset = digest[-1] & 0x0F
+        binary = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+        return str(binary % (10 ** TOTP_DIGITS)).zfill(TOTP_DIGITS)
 
     def disconnect(self) -> None:
-        """No persistent session is held by the REST-only P1 adapter."""
-        return None
+        """Discard the in-memory JWT; no refresh token is retained."""
+        self._jwt_token = None
 
     def stream_quotes(self, *, exchange: str, symbols: list[str]):
         raise ProviderUnavailable(
             "Angel One SmartAPI WebSocket streaming not implemented in P1"
         )
 
-    def _headers(self) -> dict[str, str]:
+    def _base_headers(self) -> dict[str, str]:
+        """Headers shared by login and data calls; contain no bearer token."""
         return {
             "Accept": "application/json",
             "Content-Type": "application/json",
             "X-PrivateKey": self._api_key,
-            "Authorization": "Bearer " + self._jwt_token,
             "X-UserType": "USER",
             "X-SourceID": "WEB",
             "X-ClientLocalIP": self._local_ip,
@@ -158,12 +267,27 @@ class AngelProvider(BrokerDataProvider):
             "X-MACAddress": self._mac_address,
         }
 
+    def _headers(self) -> dict[str, str]:
+        if not self._jwt_token:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: authenticate before requesting market data"
+            )
+        headers = self._base_headers()
+        headers["Authorization"] = "Bearer " + self._jwt_token
+        return headers
+
     def _request(
-        self, method: str, url: str, *, json_body: dict[str, Any] | None = None
+        self,
+        method: str,
+        url: str,
+        *,
+        json_body: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> Any:
         try:
             response = self._transport(
-                method, url, headers=self._headers(), json_body=json_body, timeout=20
+                method, url, headers=headers if headers is not None else self._headers(),
+                json_body=json_body, timeout=20
             )
         except ProviderUnavailable:
             raise
@@ -173,6 +297,10 @@ class AngelProvider(BrokerDataProvider):
                 f"({type(exc).__name__})"
             ) from None
         if isinstance(response, dict) and "status" in response and response["status"] is not True:
+            if url == LOGIN_URL:
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: login rejected by provider"
+                )
             code = str(response.get("errorcode") or "provider_error")
             raise ProviderUnavailable(
                 f"Angel One SmartAPI UNAVAILABLE: provider rejected request ({code})"
@@ -185,7 +313,10 @@ class AngelProvider(BrokerDataProvider):
 
     def _instruments(self) -> list[dict[str, Any]]:
         if self._instrument_cache is None:
-            payload = self._request("GET", MASTER_URL)
+            # Public instrument master: never attach broker credentials or JWT.
+            payload = self._request(
+                "GET", MASTER_URL, headers={"Accept": "application/json"}
+            )
             if not isinstance(payload, list):
                 raise ProviderUnavailable(
                     "Angel One SmartAPI UNAVAILABLE: malformed instrument master"
