@@ -7,7 +7,11 @@ from __future__ import annotations
 
 import pathlib
 import re
-import tomllib
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 import yaml
 
@@ -29,12 +33,12 @@ def test_project_metadata_declares_installable_cli_and_dev_tools():
 
     dev = {re.split(r"[<>=!~\\[]", item, maxsplit=1)[0].lower()
            for item in project["optional-dependencies"]["dev"]}
-    assert {"pytest", "ruff", "mypy"} <= dev
+    assert {"pytest", "ruff", "mypy", "tomli"} <= dev
 
 
 def test_lockfile_pins_runtime_and_development_dependencies():
     lock = ROOT / "requirements.lock"
-    assert lock.is_file(), "a checked-in reproducible dependency lock is required"
+    assert lock.is_file(), "a reproducible dependency lock is required"
     pins = {}
     for line in lock.read_text().splitlines():
         line = line.strip()
@@ -43,7 +47,7 @@ def test_lockfile_pins_runtime_and_development_dependencies():
         match = re.fullmatch(r"([A-Za-z0-9_.-]+)==([^;\\s]+)", line)
         assert match, f"lock entry must be an exact pin: {line}"
         pins[match.group(1).lower().replace("_", "-")] = match.group(2)
-    assert {"pandas", "numpy", "pyyaml", "pytest", "ruff", "mypy"} <= set(pins)
+    assert {"pandas", "numpy", "pyyaml", "pytest", "ruff", "mypy", "tomli"} <= set(pins)
 
 
 def test_pytest_configuration_keeps_legacy_test_scripts_supported():
@@ -70,6 +74,7 @@ def test_scheduler_definitions_are_reviewable_and_timezone_explicit():
     assert jobs["repo-bse-eod-refresh"]["cron"] == "30 19 * * 1-5"
     assert jobs["repo-intraday-monitor"]["interval_minutes"] == 5
     assert jobs["repo-intraday-monitor"]["digest_minutes"] == 15
+    assert jobs["repo-intraday-monitor"]["runner"] == "external_orchestrator"
     for job in jobs.values():
         assert job["execution"] == "signals_only"
         assert job["order_placement"] is False
