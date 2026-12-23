@@ -23,8 +23,12 @@ SYNTH_HISTORY = {
     }],
 }
 SYNTH_QUOTE = {
-    "symbol": "SYNTHCO", "ltp": 104.0,
-    "latestTimestamp": "2026-12-23T10:00:00+05:30",
+    "updatedAt": "2026-12-23T04:34:00Z",
+    "stock": {
+        "symbol": "SYNTHCO",
+        "lastTradedPrice": 104.0,
+        "latestTimestamp": "2026-12-23 10:00:00",
+    },
 }
 SYNTH_EQUITIES = {"data": [{
     "symbol": "SYNTHCO", "name": "Synthetic Co",
@@ -71,8 +75,14 @@ class FakeMCPTransport:
             elif name == "cm_get_equity_stocks":
                 value = SYNTH_EQUITIES
             elif name == "cm_get_data_status":
-                value = {"latestTimestamp": "2026-12-23T10:00:00+05:30",
-                         "refreshIntervalMinutes": 1}
+                value = {
+                    "indices": {
+                        "gainers": {"lastCrawled": "2026-12-23T04:34:00Z"},
+                        "loosers": {"lastCrawled": "2026-12-23T04:34:00Z"},
+                    },
+                    "crawlIntervalMinutes": 5,
+                    "redisTtlMinutes": 15,
+                }
             else:
                 raise AssertionError("unexpected or forbidden MCP tool: " + name)
             if self.malformed:
@@ -132,11 +142,24 @@ def test_04_quote_uses_cmmkt_and_source_timestamp():
     quote = quotes[0]
     assert quote.last_price == 104.0
     assert quote.observed_at == dt.datetime(2026, 12, 23, 10, 0, tzinfo=NOW.tzinfo)
+    assert quote.status == DataStatus.SECONDARY
     assert quote.source == "nse mcp cmmkt"
     assert quote.delay_seconds == 300.0
     assert any(call[1] == CMMKT_URL and call[3]
                and call[3].get("params", {}).get("name") == "cm_get_stock_quote"
                for call in fake.calls)
+
+
+def test_16_nested_quote_parses_naive_timestamp_as_ist_and_uses_crawl_interval():
+    fake = FakeMCPTransport()
+    provider = make_provider(fake)
+    quote = provider.fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert quote.last_price == 104.0
+    assert quote.observed_at == dt.datetime(
+        2026, 12, 23, 10, 0, tzinfo=dt.timezone(dt.timedelta(hours=5, minutes=30))
+    )
+    assert quote.delay_seconds == 300.0
+    assert quote.status == DataStatus.SECONDARY
 
 
 def test_05_instrument_discovery_uses_dynamic_equity_list():
