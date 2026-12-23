@@ -97,7 +97,7 @@ class Quote:
     status: DataStatus = DataStatus.UNVERIFIED
     delay_seconds: float | None = None   # None = delay unknown, say so
     run_id: str = ""
-    market_closed: bool = False          # provider session flag; False when unknown/default
+    market_closed: bool | None = None    # None when provider session is unknown
 
 
 @dataclasses.dataclass(frozen=True)
