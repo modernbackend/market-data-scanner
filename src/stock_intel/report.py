@@ -14,7 +14,56 @@ permanent/favourite/pinned list and no section inserts a fixed stock.
 If nothing qualifies, the report says NO QUALIFYING SETUP.
 """
 from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
 import pandas as pd
+
+IST = ZoneInfo("Asia/Kolkata")
+NSE_SESSION_OPEN = dt.time(9, 15)
+NSE_SESSION_CLOSE = dt.time(15, 30)
+NSE_HOLIDAY_FILE = Path(__file__).resolve().parents[2] / "config" / "nse_holidays.json"
+
+
+def _nse_holidays() -> set[dt.date]:
+    """Load the repository's sourced NSE CM holiday list."""
+    try:
+        payload = json.loads(NSE_HOLIDAY_FILE.read_text(encoding="utf-8"))
+        return {
+            dt.date.fromisoformat(item["date"])
+            for item in payload.get("holidays", [])
+            if isinstance(item, dict) and isinstance(item.get("date"), str)
+        }
+    except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        # An unavailable calendar must not be silently treated as a verified
+        # trading day. Weekends and session hours are still checked below.
+        return set()
+
+
+def _next_nse_session(day: dt.date, holidays: set[dt.date], *, include_day: bool) -> dt.date:
+    candidate = day if include_day else day + dt.timedelta(days=1)
+    while candidate.weekday() >= 5 or candidate in holidays:
+        candidate += dt.timedelta(days=1)
+    return candidate
+
+
+def _market_session(now: dt.datetime | None) -> tuple[bool, dt.datetime, dt.date]:
+    instant = now or dt.datetime.now(IST)
+    if not isinstance(instant, dt.datetime) or instant.tzinfo is None:
+        raise ValueError("now must be a timezone-aware datetime")
+    local = instant.astimezone(IST)
+    holidays = _nse_holidays()
+    is_open_day = local.date() not in holidays and local.weekday() < 5
+    in_hours = NSE_SESSION_OPEN <= local.time().replace(tzinfo=None) < NSE_SESSION_CLOSE
+    closed = not (is_open_day and in_hours)
+    next_session = _next_nse_session(
+        local.date(), holidays,
+        include_day=is_open_day and local.time().replace(tzinfo=None) < NSE_SESSION_OPEN,
+    )
+    return closed, local, next_session
 
 def _fmt(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and pd.isna(x)) else f"{x:,.{nd}f}"
@@ -41,17 +90,33 @@ def stale_data_warning(data_date, run_date, max_age_days: int = 1):
 def generate_report(run_date: str, ranked: pd.DataFrame,
                     scanners: list[dict] | None = None,
                     signals: list | None = None,
-                    context: dict | None = None, draft: bool = False) -> str:
+                    context: dict | None = None, draft: bool = False,
+                    now: dt.datetime | None = None) -> str:
     scanners = scanners or []
     ctx = context or {}
     signals = signals or []
+    market_closed, local_now, next_session = _market_session(now)
     L = []
+    if market_closed:
+        L.append("Market Closed")
+        L.append("")
+        L.append("## Conditional Next-Session Plan")
+        L.append(
+            f"Market is closed as of {local_now.strftime('%Y-%m-%d %H:%M:%S %Z')}. "
+            f"Review these research candidates only for the next NSE session "
+            f"({next_session.isoformat()}); no intraday trigger is active."
+        )
+        L.append("")
     L.append(f"# Pre-Market Intelligence Report — {run_date} (08:30 IST)"
              + ("  [DRAFT — pending market data]" if draft else ""))
     L.append("")
-    L.append("> Educational research only. Signals are conditional; execution is manual. "
-             "Prices below are previous-session closes unless explicitly timestamped live. "
-             "Gap, VWAP and opening-range confirmation do not exist before 09:15 IST.")
+    if market_closed:
+        L.append("> Educational research only. The plan below is conditional for the next NSE session. "
+                 "Prices are previous-session closes unless explicitly timestamped.")
+    else:
+        L.append("> Educational research only. Signals are conditional; execution is manual. "
+                 "Prices below are previous-session closes unless explicitly timestamped live. "
+                 "Gap, VWAP and opening-range confirmation do not exist before 09:15 IST.")
     if ctx.get("stale_warning"):
         L.append(f"> ⚠ {ctx['stale_warning']}")
         L.append("")
@@ -173,23 +238,32 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
                      "bearish, avoid list — derived from ranked discoveries in "
                      "Sections C–E only, never forced; NO QUALIFYING SETUP if none._"))
     L.append("")
-    # G
-    L.append("## Section G — Actionable Trading Plan (conditional)")
-    if signals:
-        L.append("| Stock | Setup | Entry | Stop Loss | Target 1 | Target 2 | T1 R | T2 R | Qty @ default capital |")
-        L.append("|---|---|---:|---:|---:|---:|---:|---:|---:|")
-        for s in signals:
-            qty = ctx.get("quantities", {}).get(s.symbol, "—")
-            L.append(f"| {s.symbol} | {s.setup} | {s.entry_zone} | {_fmt(s.stop_loss)} | "
-                     f"{_fmt(s.target1)} | {_fmt(s.target2)} | {s.target1_r} | {s.target2_r} | {qty} |")
-        L.append("")
-        for s in signals:
-            L.append(f"- **{s.symbol}** ({s.classification}, confidence {s.confidence}/10): "
-                     f"trigger — {s.trigger}; invalidation — {s.invalidation}. {s.reason} "
-                     + " ".join(s.notes))
+    # G — closed markets never publish live/active signal instructions.
+    if market_closed:
+        L.append("## Section G — Conditional Next-Session Plan")
+        L.append(
+            f"No intraday trigger is active while the NSE market is closed. Reassess "
+            f"qualifying candidates, price levels and confirmations in the next NSE "
+            f"session on {next_session.isoformat()}; entries require fresh in-session "
+            "data and must pass the configured gates."
+        )
     else:
-        L.append("NO QUALIFYING SETUP — no conditional setups passed the gates "
-                 "(R:R, extension, confirmation). Staying in cash is a valid decision.")
+        L.append("## Section G — Actionable Trading Plan (conditional)")
+        if signals:
+            L.append("| Stock | Setup | Entry | Stop Loss | Target 1 | Target 2 | T1 R | T2 R | Qty @ default capital |")
+            L.append("|---|---|---:|---:|---:|---:|---:|---:|---:|")
+            for s in signals:
+                qty = ctx.get("quantities", {}).get(s.symbol, "—")
+                L.append(f"| {s.symbol} | {s.setup} | {s.entry_zone} | {_fmt(s.stop_loss)} | "
+                         f"{_fmt(s.target1)} | {_fmt(s.target2)} | {s.target1_r} | {s.target2_r} | {qty} |")
+            L.append("")
+            for s in signals:
+                L.append(f"- **{s.symbol}** ({s.classification}, confidence {s.confidence}/10): "
+                         f"trigger — {s.trigger}; invalidation — {s.invalidation}. {s.reason} "
+                         + " ".join(s.notes))
+        else:
+            L.append("NO QUALIFYING SETUP — no conditional setups passed the gates "
+                     "(R:R, extension, confirmation). Staying in cash is a valid decision.")
     if ctx.get("swing_notes"):
         L.append("")
         L.append("_Swing-rule rejections (code-calculated levels, Phase 2):_")
