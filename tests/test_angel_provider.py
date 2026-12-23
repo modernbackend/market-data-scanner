@@ -13,7 +13,9 @@ NOW = dt.datetime(2026, 12, 23, 12, 0, tzinfo=dt.timezone(dt.timedelta(hours=5, 
 DAY = dt.date(2026, 12, 22)
 ENV = {
     "ANGELONE_API_KEY": "unit-test-api-key",
-    "ANGELONE_JWT_TOKEN": "unit-test-jwt",
+    "ANGELONE_CLIENT_CODE": "SYNTHETIC-CLIENT",
+    "ANGELONE_MPIN": "1234",
+    "ANGELONE_TOTP_SECRET": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
     "ANGELONE_CLIENT_LOCAL_IP": "192.0.2.10",
     "ANGELONE_CLIENT_PUBLIC_IP": "198.51.100.10",
     "ANGELONE_MAC_ADDRESS": "02:00:00:00:00:01",
@@ -45,6 +47,11 @@ class FakeTransport:
 
     def __call__(self, method, url, *, headers, json_body=None, timeout=20):
         self.calls.append((method, url, dict(headers), json_body, timeout))
+        if url.endswith("loginByPassword"):
+            return {"status": True, "message": "SUCCESS", "errorcode": "",
+                    "data": {"jwtToken": "unit-test-jwt",
+                             "refreshToken": "synthetic-refresh",
+                             "feedToken": "synthetic-feed"}}
         if url.endswith("OpenAPIScripMaster.json"):
             return MASTER
         if self.failure and self.failure_endpoint and url.endswith(self.failure_endpoint):
@@ -61,7 +68,9 @@ class FakeTransport:
 def make_provider(transport, *, env=ENV):
     from stock_intel.angel_provider import AngelProvider
     with patch.dict("os.environ", env, clear=True):
-        return AngelProvider(transport=transport, now=lambda: NOW)
+        provider = AngelProvider(transport=transport, now=lambda: NOW)
+        provider.authenticate("synthetic-test-vault-ref")
+        return provider
 
 
 def test_01_angel_provider_implements_existing_broker_interface():
@@ -82,7 +91,7 @@ def test_02_missing_env_configuration_fails_closed_without_network():
             raise AssertionError("missing SmartAPI environment must fail closed")
         except ProviderUnavailable as exc:
             assert "ANGELONE_API_KEY" in str(exc)
-            assert "ANGELONE_JWT_TOKEN" in str(exc)
+            assert "ANGELONE_CLIENT_CODE" in str(exc)
     assert fake.calls == []
 
 
@@ -159,7 +168,7 @@ def test_07_api_failure_is_unavailable_and_never_silently_falls_back():
         assert "UNAVAILABLE" in str(exc)
         assert "unit-test-api-key" not in str(exc)
         assert "unit-test-jwt" not in str(exc)
-    assert len(fake.calls) == 2  # instrument master + one historical request
+    assert len(fake.calls) == 3  # synthetic login + instrument master + history
 
 
 def test_08_secrets_are_not_in_repr_and_only_market_data_routes_are_used():
@@ -170,7 +179,7 @@ def test_08_secrets_are_not_in_repr_and_only_market_data_routes_are_used():
     provider.fetch_ohlcv(exchange="NSE", start=DAY, end=DAY, symbol="SYNTHCO")
     paths = [call[1].lower() for call in fake.calls]
     assert all(any(token in path for token in
-                   ("openapiscripmaster", "getcandledata")) for path in paths)
+                   ("loginbypassword", "openapiscripmaster", "getcandledata")) for path in paths)
     assert not any(any(word in path for word in
                        ("/order", "/portfolio", "/holding", "/position", "/login"))
                    for path in paths)
@@ -184,7 +193,7 @@ def test_09_quote_batch_limit_is_enforced_before_transport():
         raise AssertionError("more than 50 quote tokens must be rejected")
     except ProviderUnavailable:
         pass
-    assert fake.calls == []
+    assert len(fake.calls) == 1 and fake.calls[0][1].endswith("loginByPassword")
 
 
 def test_10_websocket_stream_is_explicitly_not_implemented_in_p1():
@@ -195,7 +204,7 @@ def test_10_websocket_stream_is_explicitly_not_implemented_in_p1():
         raise AssertionError("P1 must not claim an unimplemented stream")
     except ProviderUnavailable as exc:
         assert "not implemented" in str(exc).lower()
-    assert fake.calls == []
+    assert len(fake.calls) == 1 and fake.calls[0][1].endswith("loginByPassword")
 
 
 def test_11_capabilities_do_not_claim_adjustment_or_streaming_support():
