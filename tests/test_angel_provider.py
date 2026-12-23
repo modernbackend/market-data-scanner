@@ -107,6 +107,9 @@ def test_03_instrument_master_maps_symbols_to_exchange_tokens():
     assert all(row["source"] == "angelone smartapi" for row in nse + bse)
     assert len([call for call in fake.calls
                 if call[0] == "GET" and call[1].endswith("OpenAPIScripMaster.json")]) == 1
+    master_call = next(call for call in fake.calls if call[1].endswith("OpenAPIScripMaster.json"))
+    assert "Authorization" not in master_call[2]
+    assert "X-PrivateKey" not in master_call[2]
 
 
 def test_04_historical_bars_are_source_labelled_and_adjustment_unknown():
