@@ -24,6 +24,7 @@ def test_project_metadata_declares_installable_cli_and_dev_tools():
     project = tomllib.loads(path.read_text())["project"]
     assert project["name"] == "market-data-scanner"
     assert project["requires-python"] == ">=3.10"
+    assert any(item.lower().startswith("pandas>=2.0,<3") for item in project["dependencies"])
     assert "stock-intel" in project["scripts"]
     assert project["scripts"]["stock-intel"] == "stock_intel.cli:main"
 
@@ -72,6 +73,7 @@ def test_scheduler_definitions_are_reviewable_and_timezone_explicit():
     }
     assert jobs["repo-premarket-report"]["cron"] == "30 8 * * 1-5"
     assert jobs["repo-bse-eod-refresh"]["cron"] == "30 19 * * 1-5"
+    assert jobs["repo-intraday-monitor"]["enabled"] is False
     assert jobs["repo-intraday-monitor"]["interval_minutes"] == 5
     assert jobs["repo-intraday-monitor"]["digest_minutes"] == 15
     assert jobs["repo-intraday-monitor"]["runner"] == "external_orchestrator"
@@ -88,6 +90,12 @@ def test_ci_runs_pytest_legacy_scripts_and_hardcoded_symbol_audit():
     assert "scripts/audit_hardcoded_symbols.py" in text
     assert "tests/test_*.py" in text, "legacy direct-script test path must remain in CI"
     assert (ROOT / "scripts" / "audit_hardcoded_symbols.py").is_file()
+
+
+def test_gitignore_excludes_build_artifacts():
+    ignored = (ROOT / ".gitignore").read_text().splitlines()
+    assert "build/" in ignored
+    assert "*.egg-info/" in ignored
 
 
 def test_cli_main_is_callable_for_console_entrypoint():
