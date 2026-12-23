@@ -65,6 +65,13 @@ def make_provider(fake, env=ENV):
         return AngelProvider(transport=fake, now=lambda: NOW)
 
 
+def authenticate(provider, credential_ref, env=ENV):
+    # Login secrets are intentionally read at authenticate() time, not
+    # retained on the provider constructed above.
+    with patch.dict("os.environ", env, clear=True):
+        authenticate(provider, credential_ref)
+
+
 def test_01_provider_can_be_constructed_without_pre_minted_jwt():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
@@ -75,7 +82,7 @@ def test_01_provider_can_be_constructed_without_pre_minted_jwt():
 def test_02_login_mints_totp_and_posts_expected_read_only_auth_request():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
-    provider.authenticate("local-vault")
+    authenticate(provider, "local-vault")
     assert len(fake.calls) == 1
     method, url, headers, body, _ = fake.calls[0]
     assert method == "POST" and url == LOGIN_URL
@@ -91,7 +98,7 @@ def test_02_login_mints_totp_and_posts_expected_read_only_auth_request():
 def test_03_minted_jwt_is_used_by_provider_without_exposing_token():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
-    provider.authenticate("local-vault")
+    authenticate(provider, "local-vault")
     assert provider._headers()["Authorization"] == "Bearer synthetic-jwt-token"
     assert "synthetic-jwt-token" not in repr(provider)
     assert "synthetic-refresh-token" not in repr(provider)
@@ -128,7 +135,7 @@ def test_06_failed_login_is_unavailable_and_does_not_leak_provider_message():
     })
     provider = make_provider(fake)
     try:
-        provider.authenticate("local-vault")
+        authenticate(provider, "local-vault")
         raise AssertionError("rejected login must fail closed")
     except ProviderUnavailable as exc:
         assert "UNAVAILABLE" in str(exc)
@@ -145,7 +152,7 @@ def test_07_success_response_without_jwt_is_unavailable():
     })
     provider = make_provider(fake)
     try:
-        provider.authenticate("local-vault")
+        authenticate(provider, "local-vault")
         raise AssertionError("missing JWT must fail closed")
     except ProviderUnavailable as exc:
         assert "JWT" in str(exc).upper()
@@ -167,7 +174,7 @@ def test_08_http_rate_limit_or_forbidden_response_is_not_retried():
         fake = BlockedTransport()
         provider = make_provider(fake)
         try:
-            provider.authenticate("local-vault")
+            authenticate(provider, "local-vault")
             raise AssertionError(f"HTTP {code} must stop authentication")
         except ProviderUnavailable as exc:
             assert f"HTTP {code}" in str(exc)
@@ -178,7 +185,7 @@ def test_09_credential_reference_is_required_and_never_substitutes_for_secret():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
     try:
-        provider.authenticate("")
+        authenticate(provider, "")
         raise AssertionError("empty credential reference must fail")
     except ProviderUnavailable:
         pass
@@ -188,7 +195,7 @@ def test_09_credential_reference_is_required_and_never_substitutes_for_secret():
 def test_10_only_login_endpoint_is_called_and_no_order_routes_exist():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
-    provider.authenticate("local-vault")
+    authenticate(provider, "local-vault")
     assert [call[1] for call in fake.calls] == [LOGIN_URL]
     assert not any(
         any(term in call[1].lower() for term in
@@ -205,7 +212,7 @@ def test_11_auth_credentials_and_tokens_are_not_repr_or_exception_content():
     provider = make_provider(fake)
     assert all(secret not in repr(provider) for secret in ENV.values())
     try:
-        provider.authenticate("local-vault")
+        authenticate(provider, "local-vault")
     except ProviderUnavailable as exc:
         assert all(secret not in str(exc) for secret in ENV.values())
     else:
@@ -215,7 +222,7 @@ def test_11_auth_credentials_and_tokens_are_not_repr_or_exception_content():
 def test_12_login_request_does_not_send_a_preexisting_bearer_token():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
-    provider.authenticate("local-vault")
+    authenticate(provider, "local-vault")
     headers = fake.calls[0][2]
     assert "Authorization" not in headers
     assert headers["X-ClientLocalIP"] == ENV["ANGELONE_CLIENT_LOCAL_IP"]
@@ -226,7 +233,7 @@ def test_12_login_request_does_not_send_a_preexisting_bearer_token():
 def test_13_disconnect_discards_the_minted_jwt():
     fake = FakeLoginTransport()
     provider = make_provider(fake)
-    provider.authenticate("local-vault")
+    authenticate(provider, "local-vault")
     assert provider._jwt_token == "synthetic-jwt-token"
     provider.disconnect()
     assert provider._jwt_token is None
@@ -242,7 +249,7 @@ def test_14_invalid_totp_seed_fails_without_sending_login_request():
     env = dict(ENV, ANGELONE_TOTP_SECRET="not-valid-base32!")
     provider = make_provider(fake, env=env)
     try:
-        provider.authenticate("local-vault")
+        authenticate(provider, "local-vault")
         raise AssertionError("invalid TOTP seed must fail closed")
     except ProviderUnavailable as exc:
         assert "TOTP" in str(exc)
@@ -258,7 +265,7 @@ def test_15_failed_reauthentication_discards_any_previous_jwt():
     provider = make_provider(fake, env=env)
     assert provider._jwt_token == "old-synthetic-jwt"
     try:
-        provider.authenticate("local-vault")
+        authenticate(provider, "local-vault")
         raise AssertionError("failed reauthentication must fail")
     except ProviderUnavailable:
         pass
@@ -284,7 +291,7 @@ def test_17_legacy_jwt_authenticate_is_noop_without_login_secrets():
     }
     env["ANGELONE_JWT_TOKEN"] = "legacy-synthetic-jwt"
     provider = make_provider(fake, env=env)
-    provider.authenticate("legacy-reference")
+    authenticate(provider, "legacy-reference", env=env)
     assert provider._headers()["Authorization"] == "Bearer legacy-synthetic-jwt"
     assert fake.calls == []
 
@@ -297,7 +304,7 @@ def test_18_rejected_login_latches_provider_without_second_network_attempt():
     provider = make_provider(fake)
     for _ in range(2):
         try:
-            provider.authenticate("local-vault")
+            authenticate(provider, "local-vault")
             raise AssertionError("latched failed login must remain unavailable")
         except ProviderUnavailable:
             pass
