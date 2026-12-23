@@ -286,19 +286,6 @@ def test_15_all_tools_are_read_only_allowlisted_and_no_fallback_occurs():
     assert all("yfinance" not in call[1].lower() for call in fake.calls)
 
 
-if __name__ == "__main__":
-    tests = [(name, fn) for name, fn in sorted(globals().items())
-             if name.startswith("test_") and callable(fn)]
-    failed = 0
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"PASS {name}")
-        except Exception as exc:
-            failed += 1
-            print(f"FAIL {name}: {type(exc).__name__}: {exc}")
-    print(f"{len(tests) - failed}/{len(tests)} PASS")
-    raise SystemExit(1 if failed else 0)
 
 
 
@@ -433,3 +420,17 @@ def test_23_history_pagination_is_followed_until_requested_start_is_covered():
     assert [bar.trading_date for bar in bars] == [
         dt.date(2026, 12, 1), dt.date(2026, 12, 22)
     ]
+
+if __name__ == "__main__":
+    tests = [(name, fn) for name, fn in sorted(globals().items())
+             if name.startswith("test_") and callable(fn)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print(f"PASS {name}")
+        except Exception as exc:
+            failed += 1
+            print(f"FAIL {name}: {type(exc).__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} PASS")
+    raise SystemExit(1 if failed else 0)
