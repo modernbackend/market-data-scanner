@@ -37,10 +37,21 @@ SYNTH_EQUITIES = {"data": [{
 
 
 class FakeMCPTransport:
-    def __init__(self, *, fail_status=None, malformed=False):
+    def __init__(self, *, fail_status=None, malformed=False,
+                 quote_payload=None, status_payload=None, history_payload=None):
         self.calls = []
         self.fail_status = fail_status
         self.malformed = malformed
+        self.quote_payload = quote_payload if quote_payload is not None else SYNTH_QUOTE
+        self.status_payload = status_payload if status_payload is not None else {
+            "indices": {
+                "gainers": {"lastCrawled": "2026-12-23T04:34:00Z"},
+                "loosers": {"lastCrawled": "2026-12-23T04:34:00Z"},
+            },
+            "crawlIntervalMinutes": 5,
+            "redisTtlMinutes": 15,
+        }
+        self.history_payload = history_payload if history_payload is not None else SYNTH_HISTORY
 
     def __call__(self, method, url, *, headers, json_body=None, timeout=20):
         self.calls.append((method, url, dict(headers), json_body, timeout))
@@ -69,20 +80,13 @@ class FakeMCPTransport:
             params = json_body["params"]
             name = params["name"]
             if name == "get_stock_history":
-                value = SYNTH_HISTORY
+                value = self.history_payload
             elif name == "cm_get_stock_quote":
-                value = SYNTH_QUOTE
+                value = self.quote_payload
             elif name == "cm_get_equity_stocks":
                 value = SYNTH_EQUITIES
             elif name == "cm_get_data_status":
-                value = {
-                    "indices": {
-                        "gainers": {"lastCrawled": "2026-12-23T04:34:00Z"},
-                        "loosers": {"lastCrawled": "2026-12-23T04:34:00Z"},
-                    },
-                    "crawlIntervalMinutes": 5,
-                    "redisTtlMinutes": 15,
-                }
+                value = self.status_payload
             else:
                 raise AssertionError("unexpected or forbidden MCP tool: " + name)
             if self.malformed:
@@ -295,3 +299,137 @@ if __name__ == "__main__":
             print(f"FAIL {name}: {type(exc).__name__}: {exc}")
     print(f"{len(tests) - failed}/{len(tests)} PASS")
     raise SystemExit(1 if failed else 0)
+
+
+
+def _expect_provider_unavailable(action, message):
+    try:
+        action()
+        raise AssertionError(message)
+    except ProviderUnavailable:
+        pass
+
+
+def test_17_http_429_latches_provider_and_blocks_subsequent_requests():
+    fake = FakeMCPTransport(fail_status=429)
+    provider = make_provider(fake)
+    _expect_provider_unavailable(
+        lambda: provider.fetch_ohlcv(exchange="NSE", start=DAY, end=DAY, symbol="SYNTHCO"),
+        "first 429 must fail",
+    )
+    first_count = len(fake.calls)
+    _expect_provider_unavailable(
+        lambda: provider.fetch_quotes(exchange="NSE", symbols=["SYNTHCO"]),
+        "latched provider must fail without another request",
+    )
+    assert len(fake.calls) == first_count
+
+
+def test_18_untrusted_large_crawl_interval_is_capped_and_old_quote_is_stale():
+    old = dict(SYNTH_QUOTE)
+    old["stock"] = dict(SYNTH_QUOTE["stock"], latestTimestamp="2026-12-22 10:00:00")
+    fake = FakeMCPTransport(
+        quote_payload=old,
+        status_payload={"crawlIntervalMinutes": 100000},
+    )
+    quote = make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert quote.status == DataStatus.STALE
+
+
+def test_19_missing_crawl_interval_marks_quote_stale_not_fresh():
+    fake = FakeMCPTransport(
+        quote_payload=SYNTH_QUOTE,
+        status_payload={"indices": {}},
+    )
+    quote = make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
+    assert quote.status == DataStatus.STALE
+
+
+def test_20_far_future_quote_timestamp_is_rejected():
+    future = dict(SYNTH_QUOTE)
+    future["stock"] = dict(SYNTH_QUOTE["stock"], latestTimestamp="2026-12-24 10:05:00")
+    fake = FakeMCPTransport(quote_payload=future)
+    _expect_provider_unavailable(
+        lambda: make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"]),
+        "far-future timestamp must fail closed",
+    )
+
+
+def test_21_quote_symbol_mismatch_is_rejected():
+    other = dict(SYNTH_QUOTE)
+    other["stock"] = dict(SYNTH_QUOTE["stock"], symbol="OTHER")
+    fake = FakeMCPTransport(quote_payload=other)
+    _expect_provider_unavailable(
+        lambda: make_provider(fake).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"]),
+        "mismatched quote symbol must fail closed",
+    )
+
+
+def test_22_history_symbol_mismatch_is_rejected():
+    wrong = {
+        "symbol": "OTHER",
+        "data": [{
+            "symbol": "OTHER", "date": "2026-12-22",
+            "open": 100, "high": 105, "low": 99, "close": 104, "volume": 1234,
+        }],
+    }
+    fake = FakeMCPTransport(history_payload=wrong)
+    _expect_provider_unavailable(
+        lambda: make_provider(fake).fetch_ohlcv(
+            exchange="NSE", start=DAY, end=DAY, symbol="SYNTHCO"
+        ),
+        "mismatched history symbol must fail closed",
+    )
+
+
+def test_23_history_pagination_is_followed_until_requested_start_is_covered():
+    older_payload = {
+        "symbol": "SYNTHCO", "from_date": "2026-12-01",
+        "to_date": "2026-12-22", "trading_days": 2,
+        "next_end_date": None,
+        "data": [
+            {"symbol": "SYNTHCO", "date": "2026-12-01", "open": 90,
+             "high": 95, "low": 89, "close": 94, "volume": 500},
+            {"symbol": "SYNTHCO", "date": "2026-12-22", "open": 100,
+             "high": 105, "low": 99, "close": 104, "volume": 1234},
+        ],
+    }
+    initial_payload = {
+        "symbol": "SYNTHCO", "from_date": "2026-12-15",
+        "to_date": "2026-12-22", "trading_days": 1,
+        "next_end_date": "2026-12-14",
+        "data": [SYNTH_HISTORY["data"][0]],
+    }
+    fake = FakeMCPTransport(history_payload=initial_payload)
+    fake.history_pages = [initial_payload, older_payload]
+    original_call = fake.__call__
+    def paged_call(method, url, *, headers, json_body=None, timeout=20):
+        if json_body and json_body.get("method") == "tools/call":
+            params = json_body["params"]
+            if params["name"] == "get_stock_history":
+                page = fake.history_pages.pop(0)
+                return {
+                    "jsonrpc": "2.0", "id": json_body["id"], "result": {
+                        "content": [{"type": "text", "text": json.dumps(page)}],
+                        "isError": False,
+                    },
+                }
+        return original_call(method, url, headers=headers, json_body=json_body, timeout=timeout)
+    fake.__call__ = paged_call
+    fake2 = FakeMCPTransport(history_payload=initial_payload)
+    fake2.history_pages = [initial_payload, older_payload]
+    def transport(method, url, *, headers, json_body=None, timeout=20):
+        if json_body and json_body.get("method") == "tools/call" and json_body["params"]["name"] == "get_stock_history":
+            page = fake2.history_pages.pop(0)
+            fake2.calls.append((method, url, dict(headers), json_body, timeout))
+            return {"jsonrpc":"2.0","id":json_body["id"],"result":{
+                "content":[{"type":"text","text":json.dumps(page)}],"isError":False}}
+        return FakeMCPTransport.__call__(fake2,method,url,headers=headers,json_body=json_body,timeout=timeout)
+    provider = make_provider(transport)
+    bars = provider.fetch_ohlcv(
+        exchange="NSE", start=dt.date(2026, 12, 1),
+        end=dt.date(2026, 12, 22), symbol="SYNTHCO",
+    )
+    assert [bar.trading_date for bar in bars] == [
+        dt.date(2026, 12, 1), dt.date(2026, 12, 22)
+    ]
