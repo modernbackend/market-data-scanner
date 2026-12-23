@@ -1,5 +1,7 @@
 # Implementation status register — NSE/BSE Market Intelligence
 
+> **Canonical current-state register.** Use this file as the single source of truth for implementation, integration and verification status. Durable decisions live in [`docs/adr/`](adr/README.md); dated evidence lives in [`docs/history/`](history/README.md). Historical reports do not override this register or accepted ADRs.
+
 Updated: 23 Dec 2026 (current implementation status; canonical status source).
 implemented because its config/interface exists. Statuses:
 SPECIFIED → SCAFFOLDED → IMPLEMENTED → TESTED → INTEGRATED →
@@ -13,7 +15,7 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Broad discovery + uniform eligibility gates; NIFTY 200 overlay only | TESTED, merged PR #2 (main 2e251f6) | `filters.py`; membership never gates tradability or ranking; overlay metrics separate; F&O separate. |
 | Technical indicators (EMA/RSI/MACD/VWAP/ATR/pivots/RS) | TESTED | V1 `indicators.py`. |
 | Ranking (single score, coverage disclosure) | TESTED | V1 `ranking.py`. Weights frozen at baseline; V2 swing/intraday split is SPECIFIED only. |
-| Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. DECIDED 21 Dec 2026: T1 minimum 1.5R and T2 minimum 2.0R; see ADR-004. |
+| Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. DECIDED 21 Dec 2026: T1 minimum 1.5R and T2 minimum 2.0R; see [`ADR-004`](adr/ADR-004-risk-reward-gate.md). |
 | Position sizing (0.5–1% risk) | TESTED | V1 `risk.py`; V1 defaults 0.75%/5 positions unchanged. |
 | Sections A–H report generator (V1 mapping) | TESTED | V1 `report.py`; V2 section redefinition SPECIFIED, not adopted. |
 | Prediction-vs-actual tracking | IMPLEMENTED | V1 `tracking.py`; 30/60/90-day reviews defined, no matured history yet. |
