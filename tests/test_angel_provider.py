@@ -210,6 +210,50 @@ def test_11_capabilities_do_not_claim_adjustment_or_streaming_support():
     assert caps["adjusted_history"].supported is False
 
 
+def test_12_invalid_ohlcv_values_fail_closed():
+    fake = FakeTransport(candle_rows=[
+        ["2026-12-22T09:15:00+05:30", -1, 105, -2, 104, 1234]
+    ])
+    provider = make_provider(fake)
+    try:
+        provider.fetch_ohlcv(exchange="NSE", start=DAY, end=DAY,
+                             symbol="SYNTHCO")
+        raise AssertionError("invalid negative OHLC values must be rejected")
+    except ProviderUnavailable as exc:
+        assert "invalid OHLCV" in str(exc)
+
+
+def test_13_missing_quote_timestamp_is_unavailable():
+    fake = FakeTransport(quote_rows=[{
+        "exchange": "NSE", "tradingSymbol": "SYNTHCO-EQ",
+        "symbolToken": "12345", "ltp": 104.0,
+    }])
+    provider = make_provider(fake)
+    try:
+        provider.fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])
+        raise AssertionError("missing exchange timestamp must be rejected")
+    except ProviderUnavailable as exc:
+        assert "timestamp" in str(exc).lower()
+
+
+def test_14_symbol_and_isin_mismatch_is_rejected():
+    fake = FakeTransport()
+    provider = make_provider(fake)
+    try:
+        provider.fetch_ohlcv(exchange="NSE", start=DAY, end=DAY,
+                             symbol="SYNTHCO", isin="INE999Z99999")
+        raise AssertionError("mismatched symbol/ISIN must be rejected")
+    except ProviderUnavailable as exc:
+        assert "identity mismatch" in str(exc)
+
+
+def test_15_epoch_exchange_timestamp_is_parsed_as_aware_ist():
+    from stock_intel.angel_provider import AngelProvider
+    parsed = AngelProvider._parse_timestamp("1797921000")
+    assert parsed.tzinfo is not None
+    assert parsed.utcoffset() == dt.timedelta(hours=5, minutes=30)
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
