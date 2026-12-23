@@ -93,16 +93,58 @@ class NseMcpProvider(MarketDataProvider):
         now: Callable[[], dt.datetime] | None = None,
         sleep: Callable[[float], None] | None = None,
         monotonic: Callable[[], float] | None = None,
+        session_open: dt.time | str = dt.time(9, 15),
+        session_close: dt.time | str = dt.time(15, 30),
+        session_timezone: dt.tzinfo | str = IST,
+        session_weekdays: frozenset[int] = frozenset(range(5)),
     ) -> None:
         self._transport = transport or _default_transport
         self._now = now or (lambda: dt.datetime.now(dt.timezone.utc))
         self._sleep = sleep or time.sleep
         self._monotonic = monotonic or time.monotonic
+        self._session_open = self._parse_session_time(session_open, "session_open")
+        self._session_close = self._parse_session_time(session_close, "session_close")
+        if self._session_open >= self._session_close:
+            raise ValueError("session_open must be earlier than session_close")
+        self._session_timezone = (
+            ZoneInfo(session_timezone) if isinstance(session_timezone, str)
+            else session_timezone
+        )
+        if not isinstance(self._session_timezone, dt.tzinfo):
+            raise ValueError("session_timezone must be a timezone or IANA timezone name")
+        if (not isinstance(session_weekdays, (set, frozenset, tuple, list))
+                or not session_weekdays
+                or any(isinstance(day, bool) or not isinstance(day, int) or day < 0 or day > 6
+                       for day in session_weekdays)):
+            raise ValueError("session_weekdays must contain weekday integers from 0 to 6")
+        self._session_weekdays = frozenset(session_weekdays)
         self._request_id = 0
         self._initialized: set[str] = set()
         self._server_tools: dict[str, dict[str, dict[str, Any]]] = {}
         self._last_request: dict[str, float] = {}
         self._blocked_reason: str | None = None
+
+    @staticmethod
+    def _parse_session_time(value: dt.time | str, label: str) -> dt.time:
+        if isinstance(value, str):
+            try:
+                value = dt.time.fromisoformat(value)
+            except ValueError:
+                raise ValueError(f"{label} must be an ISO local time") from None
+        if not isinstance(value, dt.time) or value.tzinfo is not None:
+            raise ValueError(f"{label} must be a timezone-naive local time")
+        return value
+
+    def _market_closed(self, instant: dt.datetime) -> bool:
+        if not isinstance(instant, dt.datetime) or instant.tzinfo is None:
+            raise ProviderUnavailable(
+                "NSE MCP UNAVAILABLE: market-session clock must be timezone-aware"
+            )
+        local = instant.astimezone(self._session_timezone)
+        return (
+            local.weekday() not in self._session_weekdays
+            or not (self._session_open <= local.timetz().replace(tzinfo=None) < self._session_close)
+        )
 
     def _headers(self, endpoint: str) -> dict[str, str]:
         headers = {
@@ -419,6 +461,7 @@ class NseMcpProvider(MarketDataProvider):
                 security_code=str(stock.get("securityCode") or ""),
                 status=DataStatus.STALE if stale else DataStatus.SECONDARY,
                 delay_seconds=delay,
+                market_closed=self._market_closed(retrieved),
             ))
         return quotes
 
