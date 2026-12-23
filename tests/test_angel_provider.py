@@ -29,7 +29,8 @@ MASTER = [
 class FakeTransport:
     """Captures requests and returns only synthetic SmartAPI-shaped data."""
 
-    def __init__(self, *, candle_rows=None, quote_rows=None, failure=None):
+    def __init__(self, *, candle_rows=None, quote_rows=None, failure=None,
+                 failure_endpoint="getCandleData"):
         self.calls = []
         self.candle_rows = candle_rows if candle_rows is not None else [
             ["2026-12-22T09:15:00+05:30", 100.0, 105.0, 99.0, 104.0, 1234]
@@ -40,13 +41,14 @@ class FakeTransport:
             "exchFeedTime": "22-Dec-2026 15:30:00",
         }]
         self.failure = failure
+        self.failure_endpoint = failure_endpoint
 
     def __call__(self, method, url, *, headers, json_body=None, timeout=20):
         self.calls.append((method, url, dict(headers), json_body, timeout))
-        if self.failure:
-            return self.failure
         if url.endswith("OpenAPIScripMaster.json"):
             return MASTER
+        if self.failure and self.failure_endpoint and url.endswith(self.failure_endpoint):
+            return self.failure
         if url.endswith("getCandleData"):
             return {"status": True, "message": "SUCCESS",
                     "errorcode": "", "data": self.candle_rows}
