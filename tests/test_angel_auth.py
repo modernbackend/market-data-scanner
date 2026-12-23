@@ -265,6 +265,14 @@ def test_15_failed_reauthentication_discards_any_previous_jwt():
     assert provider._jwt_token is None
 
 
+def test_16_totp_matches_rfc6238_sha1_reference_vector():
+    # RFC 6238 Appendix B: 20-byte ASCII seed, Unix time 59, six digits.
+    secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+    instant = dt.datetime.fromtimestamp(59, tz=dt.timezone.utc)
+    from stock_intel.angel_provider import AngelProvider
+    assert AngelProvider._generate_totp(secret, instant) == "287082"
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
