@@ -91,7 +91,12 @@ def _default_transport(
     body = None if json_body is None else json.dumps(json_body).encode("utf-8")
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, response_headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(NoRedirectHandler())
+        with opener.open(request, timeout=timeout) as response:
             raw = response.read()
     except urllib.error.HTTPError as exc:
         # Do not retry blocked/rate-limited requests or expose response bodies.
@@ -141,9 +146,7 @@ class AngelProvider(BrokerDataProvider):
         self._jwt_token: str | None = (
             os.environ.get(LEGACY_JWT_ENV, "").strip() or None
         )
-        self._client_code = os.environ.get("ANGELONE_CLIENT_CODE", "").strip()
-        self._mpin = os.environ.get("ANGELONE_MPIN", "").strip()
-        self._totp_secret = os.environ.get("ANGELONE_TOTP_SECRET", "").strip()
+        self._auth_failed = False
         self._local_ip = os.environ["ANGELONE_CLIENT_LOCAL_IP"].strip()
         self._public_ip = os.environ["ANGELONE_CLIENT_PUBLIC_IP"].strip()
         self._mac_address = os.environ["ANGELONE_MAC_ADDRESS"].strip()
@@ -160,43 +163,55 @@ class AngelProvider(BrokerDataProvider):
         credential_ref is a non-secret vault/reference label required by the
         provider interface; secret values are read only from process env.
         """
+        # Legacy pre-minted JWTs remain usable; authenticate() is a no-op.
+        if self._jwt_token:
+            return
+        if self._auth_failed:
+            raise ProviderUnavailable(
+                "Angel One SmartAPI UNAVAILABLE: login is latched after a previous failure"
+            )
         if not isinstance(credential_ref, str) or not credential_ref.strip():
+            self._auth_failed = True
             raise ProviderUnavailable(
                 "Angel One SmartAPI UNAVAILABLE: credential reference is required"
             )
-        if not self._client_code or not self._mpin or not self._totp_secret:
+        client_code = os.environ.get("ANGELONE_CLIENT_CODE", "").strip()
+        mpin = os.environ.get("ANGELONE_MPIN", "").strip()
+        totp_secret = os.environ.get("ANGELONE_TOTP_SECRET", "").strip()
+        if not client_code or not mpin or not totp_secret:
+            self._auth_failed = True
             raise ProviderUnavailable(
                 "Angel One SmartAPI configuration UNAVAILABLE: login credentials missing"
             )
-        # Never retain a previous/expired JWT if this authentication attempt fails.
         self._jwt_token = None
-        totp = self._generate_totp(self._totp_secret, self._now())
-        payload = self._request(
-            "POST",
-            LOGIN_URL,
-            json_body={
-                "clientcode": self._client_code,
-                "password": self._mpin,
-                "totp": totp,
-            },
-            headers=self._base_headers(),
-        )
-        data = payload.get("data") if isinstance(payload, dict) else None
-        token = data.get("jwtToken") if isinstance(data, dict) else None
-        if not isinstance(token, str) or not token.strip():
-            self._jwt_token = None
-            raise ProviderUnavailable(
-                "Angel One SmartAPI UNAVAILABLE: login response did not contain a JWT"
+        totp = None
+        try:
+            totp = self._generate_totp(totp_secret, self._now())
+            payload = self._request(
+                "POST", LOGIN_URL,
+                json_body={"clientcode": client_code, "password": mpin, "totp": totp},
+                headers=self._base_headers(),
             )
-        token = token.strip()
-        if token.lower().startswith("bearer "):
-            token = token[7:].strip()
-        if not token:
+            data = payload.get("data") if isinstance(payload, dict) else None
+            token = data.get("jwtToken") if isinstance(data, dict) else None
+            if not isinstance(token, str) or not token.strip():
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: login response did not contain a JWT"
+                )
+            token = token.strip()
+            if token.lower().startswith("bearer "):
+                token = token[7:].strip()
+            if not token:
+                raise ProviderUnavailable(
+                    "Angel One SmartAPI UNAVAILABLE: login response contained an empty JWT"
+                )
+            self._jwt_token = token
+        except ProviderUnavailable:
             self._jwt_token = None
-            raise ProviderUnavailable(
-                "Angel One SmartAPI UNAVAILABLE: login response contained an empty JWT"
-            )
-        self._jwt_token = token
+            self._auth_failed = True
+            raise
+        finally:
+            client_code = mpin = totp_secret = totp = None
 
     @staticmethod
     def _generate_totp(secret: str, now: dt.datetime) -> str:
@@ -293,7 +308,10 @@ class AngelProvider(BrokerDataProvider):
 
     def _instruments(self) -> list[dict[str, Any]]:
         if self._instrument_cache is None:
-            payload = self._request("GET", MASTER_URL)
+            # Public instrument master: never attach broker credentials or JWT.
+            payload = self._request(
+                "GET", MASTER_URL, headers={"Accept": "application/json"}
+            )
             if not isinstance(payload, list):
                 raise ProviderUnavailable(
                     "Angel One SmartAPI UNAVAILABLE: malformed instrument master"
