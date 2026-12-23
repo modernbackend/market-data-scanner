@@ -1,6 +1,6 @@
 # Implementation status register — NSE/BSE Market Intelligence
 
-Updated: 21 Dec 2026 (Phase 0 + 1 + 2 + Phase 3 shadow analytics). A module is never marked
+Updated: 23 Dec 2026 (current implementation status; canonical status source).
 implemented because its config/interface exists. Statuses:
 SPECIFIED → SCAFFOLDED → IMPLEMENTED → TESTED → INTEGRATED →
 PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
@@ -13,13 +13,13 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Broad discovery + uniform eligibility gates; NIFTY 200 overlay only | TESTED, merged PR #2 (main 2e251f6) | `filters.py`; membership never gates tradability or ranking; overlay metrics separate; F&O separate. |
 | Technical indicators (EMA/RSI/MACD/VWAP/ATR/pivots/RS) | TESTED | V1 `indicators.py`. |
 | Ranking (single score, coverage disclosure) | TESTED | V1 `ranking.py`. Weights frozen at baseline; V2 swing/intraday split is SPECIFIED only. |
-| Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. 1.5R T1 vs 2R gate conflict OPEN — unchanged. |
+| Conditional signals + R:R/extension gates | TESTED | V1 `signals.py`. DECIDED 21 Dec 2026: T1 minimum 1.5R and T2 minimum 2.0R; see ADR-004. |
 | Position sizing (0.5–1% risk) | TESTED | V1 `risk.py`; V1 defaults 0.75%/5 positions unchanged. |
 | Sections A–H report generator (V1 mapping) | TESTED | V1 `report.py`; V2 section redefinition SPECIFIED, not adopted. |
 | Prediction-vs-actual tracking | IMPLEMENTED | V1 `tracking.py`; 30/60/90-day reviews defined, no matured history yet. |
 | Cost-aware backtester | TESTED | V1 `backtest.py`; no-lookahead tested. SC01/SC08 paper-trade candidates only. |
 | SQLite/CSV storage (V1 tables) | IMPLEMENTED | V1 `storage.py`. |
-| Schedules (08:30 pre-market, 5-min intraday/15-min digest, 21 Dec recheck) | INTEGRATED | Muse cron jobs; unchanged by Phase 0/1. Not "production verified" — first live runs 21 Dec 2026. |
+| Schedules (08:30 pre-market, intraday monitor, EOD refresh) | DOCUMENTED / EXTERNAL | Repository YAML is declarative only; external orchestrator owns execution. Intraday remains disabled until D0 plus completed-bar producer and runner are available. |
 | **Instrument master (ISIN canonical, NSE+BSE merge, eligibility, effective-date history)** | **TESTED** | **Phase 1: `instruments.py` + `tests/test_instruments.py`. NOT integrated into live reports/universe (pending conflict #2 decision + shadow mode).** |
 | Broad discovery universe (all NSE/BSE) | IMPLEMENTED (data layer) | Discovery/tradable flags exist in instrument master; live reports still NIFTY 200. |
 | Broker data adapter (Upstox/Kite/FYERS) | **BLOCKED** (interface SCAFFOLDED) | Phase 2: `BrokerDataProvider` interface + disconnected/mock providers, mock-tested. Selection deferred by the user 21 Dec 2026; no connection/credentials. See `docs/adr-broker-selection-deferred.md`, `docs/broker-capability-matrix.md`. |
@@ -30,7 +30,7 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Market-data SQLite schema (7 tables) | **TESTED** | source_observations/ohlcv_bars/corporate_actions/data_ingestion_runs/data_quality_events/exchange_files/provider_capabilities. No Postgres/Redis/Parquet. |
 | Corporate actions / delivery ingestion | IMPLEMENTED (parser) | Fixture-tested; no real file ingested yet; bars stay UNADJUSTED, no silent adjustment. Delivery columns parsed when present. |
 | Index/sector EOD history | **BLOCKED / UNAVAILABLE** | NSE `ind_close_all` fetch HTTP 403 on 21 Dec 2026 (single polite check, provider stopped). Manual files or broker history required. |
-| BSE EOD history backfill | **TESTED (shadow data layer)** | Phase 3 official UDiFF backfill; exact coverage in `docs/reports/phase3-historical-data-backfill.md`. |
+| BSE EOD history backfill | **TESTED (shadow data layer)** | Phase 3 official UDiFF backfill; exact coverage in `docs/history/phase3-historical-data-backfill.md`. |
 | Unified analytics snapshot + shadow report | **TESTED (shadow)** | `analytics/snapshot.py`, `reports/phase3/daily-market-intelligence.md`, analytics SQLite tables. SHADOW_ONLY. |
 | Market-regime engine (code) | **TESTED (shadow)** | Phase 3 `analytics/regime.py`: composite trend/breadth/momentum/volatility, derived confidence, missing/stale/contradictory handling, no-look-ahead tested. Benchmark = labelled BSE equal-weight proxy (no index history). NOT integrated live. |
 | Sector rotation scoring | **TESTED (fixtures); real output UNAVAILABLE** | Phase 3 `analytics/sector_rotation.py` weighted scoring/classification fixture-tested; no sector index/membership history ingested (NSE index files HTTP 403), rankings never fabricated. |
@@ -43,14 +43,13 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Unified swing/intraday scores | SPECIFIED | Phase 6; must calibrate on outcomes. |
 | Portfolio-level risk engine | SPECIFIED | Phase 6. |
 | ML research layer | SPECIFIED | Phase 7; premature without outcome history. |
-| PostgreSQL/Parquet store | SCAFFOLDED | Starter `sql/schema.sql` draft; SQLite shapes first. |
+| PostgreSQL/Parquet store | NOT IMPLEMENTED | No `sql/schema.sql` artifact is tracked; SQLite is the current store. |
 | EOD / weekly / monthly reports | SPECIFIED | Phase 7; no new schedules without approval. |
 | Order placement | — | **Never.** Signals only, manual execution (ADR-004). |
 
 ## Phase log
 - 20 Dec 2026: V2 audit delivered; the user approved Phase 0 + 1.
-- Phase 0: git baselines (V1 + starter), baseline snapshot + hashes +
-  test record (`baseline/2026-12-20/`), this register.
+- Phase 0: initial repository baseline and this register; no `baseline/` snapshot directory is tracked in this repository.
 - Phase 1: instrument master implemented + tested; not integrated live.
 - 21 Dec 2026: Phase 2 (broker-independent) implemented + tested;
   broker selection deferred (BLOCKED), NSE fetch 403/MANUAL_REQUIRED,
