@@ -27,7 +27,8 @@ jobs:
     order_placement: false
 
   - id: repo-intraday-monitor
-    enabled: true
+    enabled: false
+    disabled_reason: "Blocked until D0 completes timestamp/cache/forming-bar validation and provides completed_5m_bars_csv."
     description: Evaluate dynamically discovered candidates using completed 5-minute bars.
     session_gate: NSE_REGULAR_SESSION
     session_start_ist: "09:15"
