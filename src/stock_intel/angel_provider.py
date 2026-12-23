@@ -168,6 +168,8 @@ class AngelProvider(BrokerDataProvider):
             raise ProviderUnavailable(
                 "Angel One SmartAPI configuration UNAVAILABLE: login credentials missing"
             )
+        # Never retain a previous/expired JWT if this authentication attempt fails.
+        self._jwt_token = None
         totp = self._generate_totp(self._totp_secret, self._now())
         payload = self._request(
             "POST",
