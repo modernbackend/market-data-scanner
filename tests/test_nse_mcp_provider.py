@@ -98,10 +98,16 @@ class FakeMCPTransport:
         raise AssertionError("unexpected JSON-RPC method")
 
 
-def make_provider(fake, *, now=lambda: NOW, sleep=lambda _: None, monotonic=lambda: 0.0):
+def make_provider(
+    fake, *, now=lambda: NOW, sleep=lambda _: None, monotonic=lambda: 0.0,
+    session_open=dt.time(9, 15), session_close=dt.time(15, 30),
+    session_timezone="Asia/Kolkata", session_weekdays=frozenset(range(5)),
+):
     from stock_intel.nse_mcp_provider import NseMcpProvider
     return NseMcpProvider(
         transport=fake, now=now, sleep=sleep, monotonic=monotonic,
+        session_open=session_open, session_close=session_close,
+        session_timezone=session_timezone, session_weekdays=session_weekdays,
     )
 
 
