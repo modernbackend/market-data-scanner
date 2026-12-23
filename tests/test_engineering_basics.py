@@ -23,11 +23,11 @@ def test_project_metadata_declares_installable_cli_and_dev_tools():
     assert "stock-intel" in project["scripts"]
     assert project["scripts"]["stock-intel"] == "stock_intel.cli:main"
 
-    dependencies = {re.split(r"[<>=!~\[]", item, maxsplit=1)[0].lower()
+    dependencies = {re.split(r"[<>=!~\\[]", item, maxsplit=1)[0].lower()
                     for item in project["dependencies"]}
     assert {"pandas", "numpy", "pyyaml"} <= dependencies
 
-    dev = {re.split(r"[<>=!~\[]", item, maxsplit=1)[0].lower()
+    dev = {re.split(r"[<>=!~\\[]", item, maxsplit=1)[0].lower()
            for item in project["optional-dependencies"]["dev"]}
     assert {"pytest", "ruff", "mypy"} <= dev
 
@@ -51,7 +51,6 @@ def test_pytest_configuration_keeps_legacy_test_scripts_supported():
     pytest_config = config["tool"]["pytest"]["ini_options"]
     assert pytest_config["testpaths"] == ["tests"]
     assert "test_*.py" in pytest_config["python_files"]
-    # Existing test files remain directly runnable; CI must exercise that path.
     smoke = (ROOT / "tests" / "test_smoke.py").read_text()
     assert 'if __name__ == "__main__":' in smoke
 
@@ -93,3 +92,12 @@ def test_cli_main_is_callable_for_console_entrypoint():
     from stock_intel.cli import main
 
     assert callable(main)
+
+
+if __name__ == "__main__":
+    tests = [value for name, value in sorted(globals().items())
+             if name.startswith("test_") and callable(value)]
+    for test in tests:
+        test()
+        print(f"PASS {test.__name__}")
+    print(f"{len(tests)}/{len(tests)} PASS")
