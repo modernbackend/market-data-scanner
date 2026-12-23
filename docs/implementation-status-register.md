@@ -22,7 +22,7 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Schedules (08:30 pre-market, intraday monitor, EOD refresh) | DOCUMENTED / EXTERNAL | Repository YAML is declarative only; external orchestrator owns execution. Intraday remains disabled until D0 plus completed-bar producer and runner are available. |
 | **Instrument master (ISIN canonical, NSE+BSE merge, eligibility, effective-date history)** | **TESTED** | **Phase 1: `instruments.py` + `tests/test_instruments.py`. NOT integrated into live reports/universe (pending conflict #2 decision + shadow mode).** |
 | Broad discovery universe (all NSE/BSE) | IMPLEMENTED (data layer) | Discovery/tradable flags exist in instrument master; live reports still NIFTY 200. |
-| Broker data adapter (Upstox/Kite/FYERS) | **BLOCKED** (interface SCAFFOLDED) | Phase 2: `BrokerDataProvider` interface + disconnected/mock providers, mock-tested. Selection deferred by the user 21 Dec 2026; no connection/credentials. See `docs/adr-broker-selection-deferred.md`, `docs/broker-capability-matrix.md`. |
+| Broker data adapter (Upstox/Kite/FYERS) | **BLOCKED** (interface SCAFFOLDED) | Phase 2: `BrokerDataProvider` interface + disconnected/mock providers, mock-tested. Selection deferred by the user 21 Dec 2026; no connection/credentials. See `docs/adr/ADR-002-broker-selection-deferred.md` and `docs/broker-capability-matrix.md`. |
 | Provider-neutral data interfaces + provenance/status model | **TESTED** | Phase 2: `market_data.py` (Market/Exchange/Broker providers, OHLCV/Quote/CorporateAction, VERIFIED…DISCREPANCY). |
 | Exchange EOD ingestion (BSE UDiFF) | **TESTED** | Phase 2: `eod.py`+`market_store.py`; real official BSE file 18 Dec 2026 ingested (5,126 bars, 0 quarantined, raw retained, idempotent). NOT integrated into live reports. |
 | Exchange EOD ingestion (NSE bhavcopy) | **IMPLEMENTED, fetch BLOCKED** | Parser (UDiFF+legacy) fixture-tested; official fetch HTTP 403 20 Dec 2026, provider stopped, MANUAL_REQUIRED manual-file path. |
@@ -43,13 +43,13 @@ PRODUCTION VERIFIED. "Integrated" = wired into a live schedule/report;
 | Unified swing/intraday scores | SPECIFIED | Phase 6; must calibrate on outcomes. |
 | Portfolio-level risk engine | SPECIFIED | Phase 6. |
 | ML research layer | SPECIFIED | Phase 7; premature without outcome history. |
-| PostgreSQL/Parquet store | NOT IMPLEMENTED | No `sql/schema.sql` artifact is tracked; SQLite is the current store. |
+| PostgreSQL/Parquet store | NOT IMPLEMENTED | No PostgreSQL/Parquet schema or adapter is implemented; SQLite is the current store. |
 | EOD / weekly / monthly reports | SPECIFIED | Phase 7; no new schedules without approval. |
 | Order placement | — | **Never.** Signals only, manual execution (ADR-004). |
 
 ## Phase log
 - 20 Dec 2026: V2 audit delivered; the user approved Phase 0 + 1.
-- Phase 0: initial repository baseline and this register; no `baseline/` snapshot directory is tracked in this repository.
+- Phase 0: initial V1 repository baseline and creation of this register.
 - Phase 1: instrument master implemented + tested; not integrated live.
 - 21 Dec 2026: Phase 2 (broker-independent) implemented + tested;
   broker selection deferred (BLOCKED), NSE fetch 403/MANUAL_REQUIRED,
