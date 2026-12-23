@@ -65,11 +65,17 @@ def make_provider(fake, env=ENV):
         return AngelProvider(transport=fake, now=lambda: NOW)
 
 
-def authenticate(provider, credential_ref, env=ENV):
+def authenticate(provider=None, credential_ref="local-vault", env=ENV, *, transport=None):
     # Login secrets are intentionally read at authenticate() time, not
-    # retained on the provider constructed above.
+    # retained on the provider constructed above. A transport-only call
+    # constructs the provider under the same explicit synthetic environment.
+    if transport is not None:
+        provider = make_provider(transport, env=env)
+    if provider is None:
+        raise TypeError("provider or transport is required")
     with patch.dict("os.environ", env, clear=True):
         provider.authenticate(credential_ref)
+    return provider
 
 
 def test_01_provider_can_be_constructed_without_pre_minted_jwt():
@@ -249,7 +255,7 @@ def test_14_invalid_totp_seed_fails_without_sending_login_request():
     env = dict(ENV, ANGELONE_TOTP_SECRET="not-valid-base32!")
     provider = make_provider(fake, env=env)
     try:
-        authenticate(provider, "local-vault")
+        authenticate(transport=fake, env=env)
         raise AssertionError("invalid TOTP seed must fail closed")
     except ProviderUnavailable as exc:
         assert "TOTP" in str(exc)
@@ -265,7 +271,7 @@ def test_15_failed_reauthentication_discards_any_previous_jwt():
     provider = make_provider(fake, env=env)
     assert provider._jwt_token == "old-synthetic-jwt"
     try:
-        authenticate(provider, "local-vault")
+        authenticate(provider, "local-vault", env=env)
         raise AssertionError("failed reauthentication must fail")
     except ProviderUnavailable:
         pass
