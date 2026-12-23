@@ -148,7 +148,7 @@ class NseMcpProvider(MarketDataProvider):
 
     def _headers(self, endpoint: str) -> dict[str, str]:
         headers = {
-            "Accept": "application/json",
+            "Accept": "application/json, text/event-stream",
             "Content-Type": "application/json",
         }
         if endpoint in self._initialized:
