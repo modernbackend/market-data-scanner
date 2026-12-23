@@ -1,0 +1,227 @@
+"""P2 Angel One login/TOTP contract. Offline synthetic transport only."""
+import base64
+import datetime as dt
+import hashlib
+import hmac
+import struct
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from stock_intel.market_data import ProviderUnavailable
+
+LOGIN_URL = (
+    "https://apiconnect.angelone.in/rest/auth/angelbroking/"
+    "user/v1/loginByPassword"
+)
+NOW = dt.datetime.fromtimestamp(59, tz=dt.timezone.utc)
+ENV = {
+    "ANGELONE_API_KEY": "synthetic-api-key",
+    "ANGELONE_CLIENT_CODE": "SYNTHETIC-CLIENT",
+    "ANGELONE_MPIN": "1234",
+    "ANGELONE_TOTP_SECRET": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "ANGELONE_CLIENT_LOCAL_IP": "192.0.2.10",
+    "ANGELONE_CLIENT_PUBLIC_IP": "198.51.100.10",
+    "ANGELONE_MAC_ADDRESS": "02:00:00:00:00:01",
+}
+
+
+def independent_totp(secret, timestamp, digits=6, period=30):
+    """Independent RFC 6238 test oracle; never uses production helpers."""
+    key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8))
+    counter = int(timestamp // period)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    number = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return str(number % (10 ** digits)).zfill(digits)
+
+
+class FakeLoginTransport:
+    def __init__(self, response=None):
+        self.calls = []
+        self.response = response if response is not None else {
+            "status": True,
+            "message": "SUCCESS",
+            "errorcode": "",
+            "data": {
+                "jwtToken": "synthetic-jwt-token",
+                "refreshToken": "synthetic-refresh-token",
+                "feedToken": "synthetic-feed-token",
+            },
+        }
+
+    def __call__(self, method, url, *, headers, json_body=None, timeout=20):
+        self.calls.append((method, url, dict(headers), json_body, timeout))
+        if url == LOGIN_URL:
+            return self.response
+        raise AssertionError("unexpected endpoint in P2 auth test: " + url)
+
+
+def make_provider(fake, env=ENV):
+    from stock_intel.angel_provider import AngelProvider
+    with patch.dict("os.environ", env, clear=True):
+        return AngelProvider(transport=fake, now=lambda: NOW)
+
+
+def test_01_provider_can_be_constructed_without_pre_minted_jwt():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    assert provider.name == "angelone"
+    assert fake.calls == []
+
+
+def test_02_login_mints_totp_and_posts_expected_read_only_auth_request():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    provider.authenticate("local-vault")
+    assert len(fake.calls) == 1
+    method, url, headers, body, _ = fake.calls[0]
+    assert method == "POST" and url == LOGIN_URL
+    assert headers["X-PrivateKey"] == ENV["ANGELONE_API_KEY"]
+    assert body["clientcode"] == ENV["ANGELONE_CLIENT_CODE"]
+    assert body["password"] == ENV["ANGELONE_MPIN"]
+    assert body["totp"] == independent_totp(
+        ENV["ANGELONE_TOTP_SECRET"], NOW.timestamp()
+    )
+    assert len(body["totp"]) == 6
+
+
+def test_03_minted_jwt_is_used_by_provider_without_exposing_token():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    provider.authenticate("local-vault")
+    assert provider._headers()["Authorization"] == "Bearer synthetic-jwt-token"
+    assert "synthetic-jwt-token" not in repr(provider)
+    assert "synthetic-refresh-token" not in repr(provider)
+
+
+def test_04_missing_totp_secret_fails_before_network():
+    fake = FakeLoginTransport()
+    env = {key: value for key, value in ENV.items()
+           if key != "ANGELONE_TOTP_SECRET"}
+    try:
+        make_provider(fake, env=env)
+        raise AssertionError("missing TOTP secret must fail closed")
+    except ProviderUnavailable as exc:
+        assert "ANGELONE_TOTP_SECRET" in str(exc)
+    assert fake.calls == []
+
+
+def test_05_missing_client_code_or_mpin_fails_before_network():
+    for missing in ("ANGELONE_CLIENT_CODE", "ANGELONE_MPIN"):
+        fake = FakeLoginTransport()
+        env = {key: value for key, value in ENV.items() if key != missing}
+        try:
+            make_provider(fake, env=env)
+            raise AssertionError(f"missing {missing} must fail closed")
+        except ProviderUnavailable as exc:
+            assert missing in str(exc)
+        assert fake.calls == []
+
+
+def test_06_failed_login_is_unavailable_and_does_not_leak_provider_message():
+    fake = FakeLoginTransport({
+        "status": False, "message": "synthetic auth denied",
+        "errorcode": "AB1010", "data": None,
+    })
+    provider = make_provider(fake)
+    try:
+        provider.authenticate("local-vault")
+        raise AssertionError("rejected login must fail closed")
+    except ProviderUnavailable as exc:
+        assert "UNAVAILABLE" in str(exc)
+        assert "synthetic auth denied" not in str(exc)
+        assert ENV["ANGELONE_MPIN"] not in str(exc)
+        assert ENV["ANGELONE_TOTP_SECRET"] not in str(exc)
+    assert len(fake.calls) == 1
+
+
+def test_07_success_response_without_jwt_is_unavailable():
+    fake = FakeLoginTransport({
+        "status": True, "message": "SUCCESS", "errorcode": "",
+        "data": {"refreshToken": "synthetic-refresh", "feedToken": "synthetic-feed"},
+    })
+    provider = make_provider(fake)
+    try:
+        provider.authenticate("local-vault")
+        raise AssertionError("missing JWT must fail closed")
+    except ProviderUnavailable as exc:
+        assert "JWT" in str(exc).upper()
+    assert len(fake.calls) == 1
+
+
+def test_08_http_rate_limit_or_forbidden_response_is_not_retried():
+    for code in (403, 429):
+        class BlockedTransport:
+            def __init__(self):
+                self.calls = 0
+
+            def __call__(self, method, url, *, headers, json_body=None, timeout=20):
+                self.calls += 1
+                raise ProviderUnavailable(
+                    f"Angel One SmartAPI UNAVAILABLE: HTTP {code}"
+                )
+
+        fake = BlockedTransport()
+        provider = make_provider(fake)
+        try:
+            provider.authenticate("local-vault")
+            raise AssertionError(f"HTTP {code} must stop authentication")
+        except ProviderUnavailable as exc:
+            assert f"HTTP {code}" in str(exc)
+        assert fake.calls == 1
+
+
+def test_09_credential_reference_is_required_and_never_substitutes_for_secret():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    try:
+        provider.authenticate("")
+        raise AssertionError("empty credential reference must fail")
+    except ProviderUnavailable:
+        pass
+    assert fake.calls == []
+
+
+def test_10_only_login_endpoint_is_called_and_no_order_routes_exist():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    provider.authenticate("local-vault")
+    assert [call[1] for call in fake.calls] == [LOGIN_URL]
+    assert not any(
+        any(term in call[1].lower() for term in
+            ("/order", "/portfolio", "/holding", "/position", "/fund"))
+        for call in fake.calls
+    )
+
+
+def test_11_auth_credentials_and_tokens_are_not_repr_or_exception_content():
+    fake = FakeLoginTransport({
+        "status": False, "message": "synthetic failure",
+        "errorcode": "AB1010", "data": None,
+    })
+    provider = make_provider(fake)
+    assert all(secret not in repr(provider) for secret in ENV.values())
+    try:
+        provider.authenticate("local-vault")
+    except ProviderUnavailable as exc:
+        assert all(secret not in str(exc) for secret in ENV.values())
+    else:
+        raise AssertionError("synthetic login failure should raise")
+
+
+if __name__ == "__main__":
+    tests = [(name, fn) for name, fn in sorted(globals().items())
+             if name.startswith("test_") and callable(fn)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print(f"PASS {name}")
+        except Exception as exc:
+            failed += 1
+            print(f"FAIL {name}: {type(exc).__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} PASS")
+    raise SystemExit(1 if failed else 0)
