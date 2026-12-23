@@ -356,7 +356,7 @@ class NseMcpProvider(MarketDataProvider):
                 break
         else:
             raise ProviderUnavailable("NSE MCP UNAVAILABLE: history pagination limit exceeded")
-        return sorted(bars, key=lambda bar: bar.trading_date)
+        return sorted(collected.values(), key=lambda bar: bar.trading_date)
 
     def fetch_quotes(self, *, exchange: str, symbols: list[str]) -> list[Quote]:
         if exchange.upper() != "NSE":
