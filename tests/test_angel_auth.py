@@ -212,6 +212,59 @@ def test_11_auth_credentials_and_tokens_are_not_repr_or_exception_content():
         raise AssertionError("synthetic login failure should raise")
 
 
+def test_12_login_request_does_not_send_a_preexisting_bearer_token():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    provider.authenticate("local-vault")
+    headers = fake.calls[0][2]
+    assert "Authorization" not in headers
+    assert headers["X-ClientLocalIP"] == ENV["ANGELONE_CLIENT_LOCAL_IP"]
+    assert headers["X-ClientPublicIP"] == ENV["ANGELONE_CLIENT_PUBLIC_IP"]
+    assert headers["X-MACAddress"] == ENV["ANGELONE_MAC_ADDRESS"]
+
+
+def test_13_disconnect_discards_the_minted_jwt():
+    fake = FakeLoginTransport()
+    provider = make_provider(fake)
+    provider.authenticate("local-vault")
+    assert provider._jwt_token == "synthetic-jwt-token"
+    provider.disconnect()
+    assert provider._jwt_token is None
+    try:
+        provider._headers()
+        raise AssertionError("market-data headers must require authentication")
+    except ProviderUnavailable as exc:
+        assert "authenticate" in str(exc).lower()
+
+
+def test_14_invalid_totp_seed_fails_without_sending_login_request():
+    fake = FakeLoginTransport()
+    env = dict(ENV, ANGELONE_TOTP_SECRET="not-valid-base32!")
+    provider = make_provider(fake, env=env)
+    try:
+        provider.authenticate("local-vault")
+        raise AssertionError("invalid TOTP seed must fail closed")
+    except ProviderUnavailable as exc:
+        assert "TOTP" in str(exc)
+    assert fake.calls == []
+
+
+def test_15_failed_reauthentication_discards_any_previous_jwt():
+    fake = FakeLoginTransport({
+        "status": False, "message": "synthetic failure",
+        "errorcode": "AB1010", "data": None,
+    })
+    env = dict(ENV, ANGELONE_JWT_TOKEN="old-synthetic-jwt")
+    provider = make_provider(fake, env=env)
+    assert provider._jwt_token == "old-synthetic-jwt"
+    try:
+        provider.authenticate("local-vault")
+        raise AssertionError("failed reauthentication must fail")
+    except ProviderUnavailable:
+        pass
+    assert provider._jwt_token is None
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
