@@ -70,7 +70,7 @@ Fundamentals/news (research step, sourced) ────────────�
 ```bash
 cd ~/workspace/stock-intelligence
 python3 -m pip install -r requirements.lock
-python3 -m pip install --no-deps --no-build-isolation -e .
+python3 -m pip install --no-deps --no-build-isolation -e .  # editable install required
 
 stock-intel sample                            # installed console entry point
 python -m pytest -q                           # pytest suite
@@ -197,6 +197,35 @@ Alternatives:
   workflow (schedule → fetch/export reminder → aggregate → indicators →
   AI research → report → notify). Any scheduler works; the Python package
   is the engine.
+
+
+### Packaging and scheduler boundaries
+
+- **Editable-only installation is supported in this phase.** Use
+  `python -m pip install --no-deps --no-build-isolation -e .` from the
+  repository root. The CLI resolves configuration, sample data, and runtime
+  stores using repository-relative paths; a normal wheel/non-editable
+  `pip install .` relocates the package and is not currently supported.
+  Do not treat the console entry point as a self-contained installed
+  application until data/config path resolution is moved behind an explicit
+  repository-root or user-config setting.
+- **Schedules are reviewable documentation, not an active scheduler.**
+  `config/schedules.yaml` is not loaded or enforced by application code.
+  An external orchestrator must implement the timezone, holiday/session
+  gates, command arguments, and input preparation. The pre-market job does
+  not itself ingest Chartink exports; those inputs must be supplied first.
+  The intraday job remains disabled until D0 validates bar timestamps,
+  cache freshness and forming-bar exclusion and provides
+  `completed_5m_bars_csv`. The BSE EOD command's default target date uses
+  the host's local date; an external scheduler should pass an explicit
+  Asia/Kolkata trading date.
+- **Ruff and mypy are configured but currently non-gating.** Claude's review
+  found 109 Ruff findings and a mypy internal error with the pinned versions.
+  CI intentionally gates tests, legacy direct-script compatibility and the
+  hardcoded-symbol audit only; green CI is not a lint/type-check pass.
+  Follow-up: resolve the existing Ruff findings and mypy compatibility
+  failure, then add both commands as required CI steps in a separate
+  engineering-tooling change.
 
 ## Error handling & monitoring
 
