@@ -27,7 +27,7 @@ def test_project_metadata_declares_installable_cli_and_dev_tools():
     assert "stock-intel" in project["scripts"]
     assert project["scripts"]["stock-intel"] == "stock_intel.cli:main"
 
-    dependencies = {re.split(r"[<>=!~\\[]", item, maxsplit=1)[0].lower()
+    dependencies = {re.split(r"[<>=!~\[]", item, maxsplit=1)[0].lower()
                     for item in project["dependencies"]}
     assert {"pandas", "numpy", "pyyaml"} <= dependencies
 
@@ -44,7 +44,7 @@ def test_lockfile_pins_runtime_and_development_dependencies():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        match = re.fullmatch(r"([A-Za-z0-9_.-]+)==([^;\\s]+)", line)
+        match = re.fullmatch(r"([A-Za-z0-9_.-]+)==([^;\s]+)", line)
         assert match, f"lock entry must be an exact pin: {line}"
         pins[match.group(1).lower().replace("_", "-")] = match.group(2)
     assert {"pandas", "numpy", "pyyaml", "pytest", "ruff", "mypy", "tomli"} <= set(pins)
