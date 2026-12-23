@@ -273,19 +273,6 @@ def test_16_totp_matches_rfc6238_sha1_reference_vector():
     assert AngelProvider._generate_totp(secret, instant) == "287082"
 
 
-if __name__ == "__main__":
-    tests = [(name, fn) for name, fn in sorted(globals().items())
-             if name.startswith("test_") and callable(fn)]
-    failed = 0
-    for name, fn in tests:
-        try:
-            fn()
-            print(f"PASS {name}")
-        except Exception as exc:
-            failed += 1
-            print(f"FAIL {name}: {type(exc).__name__}: {exc}")
-    print(f"{len(tests) - failed}/{len(tests)} PASS")
-    raise SystemExit(1 if failed else 0)
 
 
 
@@ -354,3 +341,17 @@ def test_20_default_transport_refuses_redirects():
         and type(handler).redirect_request is not HTTPRedirectHandler.redirect_request
         for handler in handlers
     )
+
+if __name__ == "__main__":
+    tests = [(name, fn) for name, fn in sorted(globals().items())
+             if name.startswith("test_") and callable(fn)]
+    failed = 0
+    for name, fn in tests:
+        try:
+            fn()
+            print(f"PASS {name}")
+        except Exception as exc:
+            failed += 1
+            print(f"FAIL {name}: {type(exc).__name__}: {exc}")
+    print(f"{len(tests) - failed}/{len(tests)} PASS")
+    raise SystemExit(1 if failed else 0)
