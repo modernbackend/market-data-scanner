@@ -163,8 +163,13 @@ class AngelProvider(BrokerDataProvider):
         credential_ref is a non-secret vault/reference label required by the
         provider interface; secret values are read only from process env.
         """
-        # Legacy pre-minted JWTs remain usable; authenticate() is a no-op.
-        if self._jwt_token:
+        # A JWT-only legacy configuration remains a no-op. If login
+        # credentials are also available at call time, prefer the P2 login
+        # path so explicit re-authentication can replace (or clear) a stale JWT.
+        login_credentials_available = all(
+            os.environ.get(key, "").strip() for key in LOGIN_ENV_NAMES
+        )
+        if self._jwt_token and not login_credentials_available:
             return
         if self._auth_failed:
             raise ProviderUnavailable(
