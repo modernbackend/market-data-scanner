@@ -104,7 +104,7 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
         L.append(
             f"Market is closed as of {local_now.strftime('%Y-%m-%d %H:%M:%S %Z')}. "
             f"Review these research candidates only for the next NSE session "
-            f"({next_session.isoformat()}); no live signal or intraday trigger is active."
+            f"({next_session.isoformat()}); no intraday trigger is active."
         )
         L.append("")
     L.append(f"# Pre-Market Intelligence Report — {run_date} (08:30 IST)"
@@ -242,7 +242,7 @@ def generate_report(run_date: str, ranked: pd.DataFrame,
     if market_closed:
         L.append("## Section G — Conditional Next-Session Plan")
         L.append(
-            f"No live signal is active while the NSE market is closed. Reassess "
+            f"No intraday trigger is active while the NSE market is closed. Reassess "
             f"qualifying candidates, price levels and confirmations in the next NSE "
             f"session on {next_session.isoformat()}; entries require fresh in-session "
             "data and must pass the configured gates."
