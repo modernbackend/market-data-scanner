@@ -68,6 +68,19 @@ def test_03_paper_log_dedup_partial_net():
         assert tracking.append_paper_trades(path, [row], PROFILE) == 1
         assert tracking.append_paper_trades(path, [row], PROFILE) == 0  # dedup
         key = tracking.paper_trade_key(row)
+        pending = tracking.load_paper_trades(path).iloc[0]
+        assert pending["status"] == "pending_trigger", pending
+        sessions = ["2026-01-05", "2026-01-06", "2026-01-07",
+                    "2026-01-08", "2026-01-09", "2026-01-12"]
+        assert tracking.confirm_paper_trigger(
+            path, key, "2026-01-05", "2026-01-05T10:00:00+05:30",
+            100.25, "synthetic_ohlcv_high", sessions)
+        opened = tracking.load_paper_trades(path).iloc[0]
+        assert opened["status"] == "open", opened
+        assert opened["entry_time"] == "2026-01-05T10:00:00+05:30"
+        assert opened["entry_price_source"] == "synthetic_ohlcv_high"
+        assert float(opened["entry_fill_price"]) == 100.25
+        assert opened["time_stop_session"] == "2026-01-26"
         assert tracking.record_paper_exit(path, key, "2026-01-05", 107.5, 50, PROFILE)
         df = tracking.load_paper_trades(path)
         assert df.iloc[0]["status"] == "partial", df
@@ -116,3 +129,60 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn(); print("PASS", name)
     print("4/4 PASS")
+
+
+def test_05_pending_trigger_expires_after_fifth_session():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "paper.csv"
+        row = {"signal_date": "2026-01-02", "symbol": "SYNTH",
+               "classification": "BUY SETUP", "entry": 100.0,
+               "quantity": 10, "strategy": "swing"}
+        tracking.append_paper_trades(path, [row], PROFILE)
+        sessions = ["2026-01-05", "2026-01-06", "2026-01-07",
+                    "2026-01-08", "2026-01-09", "2026-01-12"]
+        assert tracking.expire_pending_paper_trades(
+            path, "2026-01-09", sessions) == 1
+        record = tracking.load_paper_trades(path).iloc[0]
+        assert record["status"] == "expired"
+        assert record["expiry_session"] == "2026-01-09"
+        assert tracking.expire_pending_paper_trades(
+            path, "2026-01-12", sessions) == 0
+
+
+def test_06_exit_refused_before_trigger_confirmation():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "paper.csv"
+        row = {"signal_date": "2026-01-02", "symbol": "SYNTH",
+               "classification": "BUY SETUP", "entry": 100.0,
+               "quantity": 10, "strategy": "swing"}
+        tracking.append_paper_trades(path, [row], PROFILE)
+        key = tracking.paper_trade_key(row)
+        assert not tracking.record_paper_exit(
+            path, key, "2026-01-05", 105.0, 10, PROFILE)
+        record = tracking.load_paper_trades(path).iloc[0]
+        assert record["status"] == "pending_trigger"
+        assert record["exits_json"] == "[]"
+
+
+def test_07_paper_performance_separates_pending_and_open():
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "paper.csv"
+        rows = [
+            {"signal_date": "2026-01-02", "symbol": "SYNTH1",
+             "classification": "BUY SETUP", "entry": 100.0,
+             "quantity": 10, "strategy": "swing"},
+            {"signal_date": "2026-01-02", "symbol": "SYNTH2",
+             "classification": "BUY SETUP", "entry": 200.0,
+             "quantity": 10, "strategy": "swing"},
+        ]
+        tracking.append_paper_trades(path, rows, PROFILE)
+        df = tracking.load_paper_trades(path)
+        key = df.iloc[1]["trade_key"]
+        sessions = ["2026-01-05", "2026-01-06", "2026-01-07",
+                    "2026-01-08", "2026-01-09"]
+        assert tracking.confirm_paper_trigger(
+            path, key, "2026-01-05", "2026-01-05T10:00:00+05:30",
+            200.5, "synthetic_ohlcv_high", sessions)
+        perf = tracking.paper_performance(path)
+        assert perf["pending_trigger"] == 1, perf
+        assert perf["open"] == 1 and perf["trades"] == 2, perf
