@@ -441,6 +441,7 @@ def test_25_market_closed_flag_is_true_outside_session_boundaries():
     quote_payload["stock"] = dict(
         SYNTH_QUOTE["stock"], latestTimestamp="2026-12-23 09:14:00"
     )
+    quote_payload["updatedAt"] = "2026-12-23T09:14:00+05:30"
     fake = FakeMCPTransport(quote_payload=quote_payload)
     before = make_provider(
         fake, now=lambda: dt.datetime(2026, 12, 23, 9, 14, tzinfo=NOW.tzinfo)
