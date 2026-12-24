@@ -435,7 +435,14 @@ def test_24_market_closed_flag_is_false_during_configured_session():
 
 
 def test_25_market_closed_flag_is_true_outside_session_boundaries():
-    fake = FakeMCPTransport()
+    # Keep the synthetic source timestamp at or before the injected 09:14 IST
+    # retrieval clock so the future-timestamp guard does not mask session logic.
+    quote_payload = dict(SYNTH_QUOTE)
+    quote_payload["stock"] = dict(
+        SYNTH_QUOTE["stock"], latestTimestamp="2026-12-23 09:14:00"
+    )
+    quote_payload["updatedAt"] = "2026-12-23T09:14:00+05:30"
+    fake = FakeMCPTransport(quote_payload=quote_payload)
     before = make_provider(
         fake, now=lambda: dt.datetime(2026, 12, 23, 9, 14, tzinfo=NOW.tzinfo)
     ).fetch_quotes(exchange="NSE", symbols=["SYNTHCO"])[0]
