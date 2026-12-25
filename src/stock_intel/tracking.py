@@ -118,8 +118,9 @@ import json as _json
 
 PAPER_COLS = ["trade_key", "signal_date", "symbol", "scanner_ids", "regime",
               "classification", "strategy", "entry", "stop_loss", "target1",
-              "target2", "quantity", "status", "exits_json", "gross_pnl",
-              "charges", "net_pnl"]
+              "target2", "quantity", "status", "entry_time", "entry_fill_price",
+              "entry_price_source", "time_stop_session", "expiry_session",
+              "exits_json", "gross_pnl", "charges", "net_pnl"]
 
 def paper_trade_key(row: dict) -> str:
     return "|".join(str(row.get(k, "")) for k in
@@ -141,8 +142,7 @@ def _save_paper(log_path, df):
 
 def append_paper_trades(log_path: pathlib.Path, rows: list[dict],
                         profile: dict | None = None) -> int:
-    """Append new paper trades; duplicates by trade_key are skipped
-    (idempotent — rerunning signal generation never double-logs)."""
+    """Append conditional setups as pending until a later trigger is confirmed."""
     df = load_paper_trades(log_path)
     seen = set(df["trade_key"]) if len(df) else set()
     new = []
@@ -152,35 +152,115 @@ def append_paper_trades(log_path: pathlib.Path, rows: list[dict],
             continue
         seen.add(key)
         new.append({**{c: r.get(c, "") for c in PAPER_COLS},
-                    "trade_key": key, "status": "open", "exits_json": "[]",
+                    "trade_key": key, "status": "pending_trigger",
+                    "entry_time": "", "entry_fill_price": "",
+                    "entry_price_source": "", "time_stop_session": "",
+                    "expiry_session": "", "exits_json": "[]",
                     "gross_pnl": 0.0, "charges": 0.0, "net_pnl": 0.0})
     if new:
         df = pd.concat([df, pd.DataFrame(new)], ignore_index=True)
         _save_paper(log_path, df)
     return len(new)
 
+
+def _session_dates(sessions) -> list[str]:
+    dates = [pd.Timestamp(day).date().isoformat() for day in sessions]
+    if dates != sorted(set(dates)):
+        raise ValueError("sessions must be unique and in ascending order")
+    return dates
+
+
+def _time_stop_after_entry(entry_date: str, trading_sessions: int = 15) -> str:
+    # Weekday fallback only: callers supply the observed session calendar for
+    # trigger/expiry eligibility; this estimate does not include exchange holidays.
+    days = pd.bdate_range(pd.Timestamp(entry_date) + pd.Timedelta(days=1),
+                          periods=trading_sessions)
+    return days[-1].date().isoformat()
+
+
+def confirm_paper_trigger(log_path: pathlib.Path, trade_key: str,
+                          session: str, entry_time: str, fill_price: float,
+                          source: str, sessions) -> bool:
+    """Confirm a pending setup on a valid session and persist entry provenance."""
+    dates = _session_dates(sessions)
+    session_day = pd.Timestamp(session).date().isoformat()
+    try:
+        observed_at = pd.Timestamp(entry_time)
+    except (TypeError, ValueError):
+        return False
+    if observed_at.tzinfo is None or observed_at.date().isoformat() != session_day:
+        return False
+    try:
+        price = float(fill_price)
+    except (TypeError, ValueError):
+        return False
+    if not np.isfinite(price) or price <= 0 or not isinstance(source, str) or not source.strip():
+        return False
+    if session_day not in dates:
+        return False
+    df = load_paper_trades(log_path)
+    matches = df.index[df["trade_key"] == trade_key]
+    if len(matches) != 1:
+        return False
+    i = matches[0]
+    if df.at[i, "status"] != "pending_trigger":
+        return False
+    signal_date = pd.Timestamp(df.at[i, "signal_date"]).date().isoformat()
+    eligible = [day for day in dates if day > signal_date]
+    if session_day not in eligible[:5]:
+        return False
+    df.at[i, "status"] = "open"
+    df.at[i, "entry_time"] = observed_at.isoformat()
+    df.at[i, "entry_fill_price"] = price
+    df.at[i, "entry_price_source"] = source.strip()
+    df.at[i, "time_stop_session"] = _time_stop_after_entry(session_day, 15)
+    _save_paper(log_path, df)
+    return True
+
+
+def expire_pending_paper_trades(log_path: pathlib.Path, session: str, sessions) -> int:
+    """Expire pending setups once their fifth eligible trading session ends."""
+    dates = _session_dates(sessions)
+    session_day = pd.Timestamp(session).date().isoformat()
+    df = load_paper_trades(log_path)
+    expired = 0
+    for i in df.index[df["status"] == "pending_trigger"]:
+        signal_date = pd.Timestamp(df.at[i, "signal_date"]).date().isoformat()
+        eligible = [day for day in dates if day > signal_date]
+        if len(eligible) < 5:
+            continue
+        expiry_day = eligible[4]
+        if session_day >= expiry_day:
+            df.at[i, "status"] = "expired"
+            df.at[i, "expiry_session"] = expiry_day
+            expired += 1
+    if expired:
+        _save_paper(log_path, df)
+    return expired
+
+
 def record_paper_exit(log_path: pathlib.Path, trade_key: str,
                       exit_date: str, exit_price: float, quantity: int,
                       profile: dict | None = None) -> bool:
-    """Record a (partial) exit; recomputes gross/charges/net for the
-    whole trade via backtest.delivery_charges. Status: open -> partial
-    -> closed when exited quantity reaches trade quantity."""
+    """Record an exit only after confirmed entry; recompute net charges."""
     from .backtest import delivery_charges
     df = load_paper_trades(log_path)
     m = df["trade_key"] == trade_key
     if not m.any():
         return False
     i = df.index[m][0]
+    if df.at[i, "status"] not in ("open", "partial"):
+        return False
     exits = _json.loads(df.at[i, "exits_json"] or "[]")
     exits.append({"date": exit_date, "price": float(exit_price),
                   "quantity": int(quantity)})
-    entry, qty = float(df.at[i, "entry"]), int(float(df.at[i, "quantity"]))
+    entry_value = df.at[i, "entry_fill_price"] or df.at[i, "entry"]
+    entry, qty = float(entry_value), int(float(df.at[i, "quantity"]))
     exited = sum(e["quantity"] for e in exits)
     sell_value = sum(e["quantity"] * e["price"] for e in exits)
     gross = sell_value - exited * entry
     ch = delivery_charges(qty * entry, sell_value, profile,
                           sell_legs=max(1, len({e["date"] for e in exits})))
-    # charges on full buy value; sell-side charges scale with exited part
     df.at[i, "exits_json"] = _json.dumps(exits)
     df.at[i, "gross_pnl"] = round(gross, 2)
     df.at[i, "charges"] = ch["total"]
@@ -189,14 +269,17 @@ def record_paper_exit(log_path: pathlib.Path, trade_key: str,
     _save_paper(log_path, df)
     return True
 
+
 def paper_performance(log_path: pathlib.Path) -> dict:
     df = load_paper_trades(log_path)
     if df.empty:
-        return {"trades": 0, "note": "no paper trades yet"}
+        return {"trades": 0, "pending_trigger": 0, "note": "no paper trades yet"}
     closed = df[df["status"] == "closed"].copy()
     out = {"trades": int(len(df)),
+           "pending_trigger": int((df["status"] == "pending_trigger").sum()),
            "open": int((df["status"] == "open").sum()),
            "partial": int((df["status"] == "partial").sum()),
+           "expired": int((df["status"] == "expired").sum()),
            "closed": int(len(closed))}
     if len(closed):
         net = closed["net_pnl"].astype(float)
